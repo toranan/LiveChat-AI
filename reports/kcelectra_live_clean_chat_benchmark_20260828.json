@@ -1,0 +1,114 @@
+{
+  "created_at": "2026-08-28T10:27:53.686122+00:00",
+  "run_dir": "/Users/anseung-won/AIStreamerShort/models/kcelectra_clean_extension_20260828/aflol/20260828T090846Z",
+  "streamer_id": "aflol",
+  "input_mode": "current_only",
+  "poll_ms": 100,
+  "batch_size": 64,
+  "started_at_epoch": 1787912693.656909,
+  "summary": {
+    "duration_seconds": 180.028,
+    "model_load_seconds": 3.554,
+    "start_id": 104022,
+    "end_id": 104295,
+    "processed": 273,
+    "shown": 263,
+    "hidden": 10,
+    "hidden_ratio": 0.03663,
+    "incoming_messages_per_second": 1.516,
+    "model_active_messages_per_second": 20.513,
+    "peak_arrivals_in_one_second": 9,
+    "microbatches": 184,
+    "max_microbatch_size": 4,
+    "batch_inference_ms": {
+      "p50": 43.809,
+      "p95": 244.386,
+      "p99": 324.488
+    },
+    "queue_delay_ms": {
+      "p50": 55.635,
+      "p95": 94.825,
+      "p99": 107.993,
+      "max": 179.617
+    },
+    "end_to_end_latency_ms": {
+      "p50": 113.332,
+      "p95": 355.824,
+      "p99": 601.63,
+      "max": 609.448
+    },
+    "block_threshold": 0.92
+  },
+  "hidden_messages": [
+    {
+      "id": 104051,
+      "user_id": "kdazzle812",
+      "message": "한애는 무임승차야",
+      "created_at": "2026-08-28T10:25:02.477827+00:00",
+      "block_probability": 0.954697
+    },
+    {
+      "id": 104088,
+      "user_id": "8682427",
+      "message": "여경베인 ㅈㅈ",
+      "created_at": "2026-08-28T10:25:14.442623+00:00",
+      "block_probability": 0.951238
+    },
+    {
+      "id": 104147,
+      "user_id": "wonjae4204",
+      "message": "처남상혁 깔끔상혁 심각하네",
+      "created_at": "2026-08-28T10:25:32.258059+00:00",
+      "block_probability": 0.936562
+    },
+    {
+      "id": 104156,
+      "user_id": "qwer0223",
+      "message": "엄티가 범인이었네",
+      "created_at": "2026-08-28T10:25:37.632081+00:00",
+      "block_probability": 0.949865
+    },
+    {
+      "id": 104159,
+      "user_id": "plma2537",
+      "message": "베인에 유미 ㅋㅋ 밴픽꼬라쥐",
+      "created_at": "2026-08-28T10:25:39.860869+00:00",
+      "block_probability": 0.968784
+    },
+    {
+      "id": 104206,
+      "user_id": "sangwoo0816",
+      "message": "윤옥에인..",
+      "created_at": "2026-08-28T10:26:14.067866+00:00",
+      "block_probability": 0.9653
+    },
+    {
+      "id": 104212,
+      "user_id": "lyd1231",
+      "message": "피어엑스는 걍 놀러왔네ㅋㅋ",
+      "created_at": "2026-08-28T10:26:19.921465+00:00",
+      "block_probability": 0.971771
+    },
+    {
+      "id": 104223,
+      "user_id": "seren4030(2)",
+      "message": "올프로명제급 제이스???",
+      "created_at": "2026-08-28T10:26:26.477538+00:00",
+      "block_probability": 0.949555
+    },
+    {
+      "id": 104240,
+      "user_id": "kdazzle812",
+      "message": "도란 탑상혁 소리듣고 고소한건 아니겠지 찔리네ㄷㄷ",
+      "created_at": "2026-08-28T10:26:40.306839+00:00",
+      "block_probability": 0.964692
+    },
+    {
+      "id": 104279,
+      "user_id": "sangwoo0816",
+      "message": "도란이 고소한대",
+      "created_at": "2026-08-28T10:27:35.898731+00:00",
+      "block_probability": 0.958748
+    }
+  ]
+}

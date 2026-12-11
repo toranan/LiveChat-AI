@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "SOOP 클린채팅 AI",
+  "version": "0.2.8",
+  "description": "채팅을 외부로 보내지 않고 내 기기에서 AI로 판정해 클린한 채팅만 보여줍니다.",
+  "minimum_chrome_version": "121",
+  "permissions": ["storage", "activeTab"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "SOOP 클린채팅 AI",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://play.sooplive.co.kr/*",
+        "https://play.sooplive.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "inference-worker.js",
+        "runtime.html",
+        "runtime.js",
+        "model/*",
+        "model/onnx/*",
+        "wasm/*"
+      ],
+      "matches": [
+        "https://play.sooplive.co.kr/*",
+        "https://play.sooplive.com/*"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

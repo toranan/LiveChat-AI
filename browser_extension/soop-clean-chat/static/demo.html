@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>CleanChat — 라이브 채팅 필터 시뮬레이션</title>
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="CleanChat 홈">
+        <span class="brand-mark">C</span>
+        <span><strong>CleanChat</strong><small>ON-DEVICE AI</small></span>
+      </a>
+      <nav aria-label="주요 메뉴">
+        <button type="button" data-nav-active="true">라이브</button>
+        <button type="button">게임</button>
+        <button type="button">다시보기</button>
+      </nav>
+      <div class="top-actions">
+        <span class="simulation-badge"><i></i> SIMULATION</span>
+        <button class="icon-button" type="button" aria-label="검색">⌕</button>
+        <span class="profile">AW</span>
+      </div>
+    </header>
+
+    <main class="watch-shell">
+      <section class="content-column">
+        <div class="player" aria-label="가상 e스포츠 방송 화면">
+          <div class="broadcast-watermark">CLEANCHAT DEMO</div>
+          <div class="live-badge"><i></i> LIVE</div>
+          <div class="viewer-count"><span>●</span> 24,831</div>
+
+          <div class="match-scoreboard">
+            <div class="team blue"><span class="team-emblem">B</span><strong>BLUE</strong><b data-blue-kills>8</b></div>
+            <div class="game-clock"><small>GAME 3</small><strong data-game-clock>21:07</strong></div>
+            <div class="team red"><b data-red-kills>6</b><strong>RED</strong><span class="team-emblem">R</span></div>
+          </div>
+
+          <div class="arena" aria-hidden="true">
+            <div class="lane lane-top"></div>
+            <div class="lane lane-mid"></div>
+            <div class="lane lane-bottom"></div>
+            <div class="river"></div>
+            <div class="base base-blue"></div>
+            <div class="base base-red"></div>
+            <div class="objective"></div>
+            <span class="unit blue-unit u1"><i></i></span>
+            <span class="unit blue-unit u2"><i></i></span>
+            <span class="unit blue-unit u3"><i></i></span>
+            <span class="unit red-unit u4"><i></i></span>
+            <span class="unit red-unit u5"><i></i></span>
+            <span class="unit red-unit u6"><i></i></span>
+            <div class="event-banner" data-event-banner>
+              <small>NEXT OBJECTIVE</small>
+              <strong>DRAGON · 00:42</strong>
+            </div>
+          </div>
+
+          <div class="caster-strip">
+            <span class="caster-avatar">A</span>
+            <p><strong data-caster-title>다음 용 한타를 준비하는 양 팀</strong><small data-caster-copy>블루 팀이 시야를 먼저 확보합니다.</small></p>
+            <span class="sponsor">AI 판정은<br /><b>내 기기에서</b></span>
+          </div>
+
+          <div class="player-controls">
+            <button type="button" aria-label="재생">▶</button>
+            <span class="volume">▰)))</span>
+            <span class="progress"><i></i></span>
+            <span class="quality">자동 1080p</span>
+            <button type="button" aria-label="설정">⚙</button>
+            <button type="button" aria-label="전체화면">⛶</button>
+          </div>
+        </div>
+
+        <div class="stream-heading">
+          <div class="channel-avatar">L</div>
+          <div class="stream-title">
+            <span class="category">League of Legends</span>
+            <h1>2026 플레이오프 · BLUE vs RED</h1>
+            <p>공식 중계 · 결승 진출전 GAME 3</p>
+          </div>
+          <div class="stream-actions">
+            <button class="ghost" type="button">♡ 관심</button>
+            <button class="primary" type="button">＋ 팔로우</button>
+          </div>
+        </div>
+
+        <section class="evidence-strip" aria-label="모델 성능 요약">
+          <div><small>미래 시점 예비 평가</small><strong>제재 F1 <b>81.18%</b></strong></div>
+          <div><small>정상 채팅 보호</small><strong>오탐률 <b>1.23%</b></strong></div>
+          <div><small>개인정보 보호</small><strong>외부 전송 <b>0건</b></strong></div>
+          <p>2026.09.12 홀드아웃 29,447건 · 자동 정책 라벨 기반 예비 수치</p>
+        </section>
+      </section>
+
+      <aside class="chat-panel" data-clean="false">
+        <header class="chat-header">
+          <div>
+            <span class="chat-eyebrow">LIVE CHAT</span>
+            <h2 data-chat-title>원본 채팅</h2>
+          </div>
+          <button class="more-button" type="button" aria-label="채팅 메뉴">•••</button>
+        </header>
+
+        <div class="mode-switch" role="tablist" aria-label="채팅 보기 선택">
+          <button type="button" role="tab" data-mode="original" aria-selected="true">원본</button>
+          <button type="button" role="tab" data-mode="clean" aria-selected="false"><span class="mini-mark">C</span> CleanChat</button>
+        </div>
+
+        <div class="privacy-line" data-privacy-line>
+          <span class="status-dot"></span>
+          <p><strong>필터 꺼짐</strong><small>모든 채팅을 표시하고 있습니다.</small></p>
+        </div>
+
+        <div class="chat-list" data-chat-list aria-live="polite"></div>
+
+        <div class="blocked-toast" data-blocked-toast aria-hidden="true">
+          <span>✓</span><p><strong>악성 채팅 1건 숨김</strong><small data-blocked-reason>선수 비하</small></p>
+        </div>
+
+        <footer class="chat-footer">
+          <div class="live-stats">
+            <span><small data-total-label>수신</small><strong data-total-count>4</strong></span>
+            <span><small>숨김</small><strong data-blocked-count>0</strong></span>
+            <span><small>기기 밖 전송</small><strong>0</strong></span>
+          </div>
+          <div class="chat-input"><span>채팅 입력</span><button type="button">전송</button></div>
+          <p data-footer-status>현재 원본 채팅을 보고 있습니다.</p>
+        </footer>
+      </aside>
+    </main>
+
+    <section class="demo-dock" data-demo-dock>
+      <div class="demo-chapter">
+        <span data-step-number>STEP 1 / 3</span>
+        <strong data-step-title>악성 채팅이 섞인 원본 화면</strong>
+        <small data-step-copy>자동 시연을 시작하면 원본과 필터 적용 후를 순서대로 보여줍니다.</small>
+      </div>
+      <div class="demo-progress" aria-hidden="true"><i data-demo-progress></i></div>
+      <div class="demo-buttons">
+        <button class="restart-button" type="button" data-restart>↻ 처음부터</button>
+        <button class="play-button" type="button" data-play><span>▶</span> 자동 시연 시작</button>
+        <button class="hide-button" type="button" data-hide>도우미 숨기기 <kbd>H</kbd></button>
+      </div>
+    </section>
+
+    <div class="clean-activation" data-activation aria-hidden="true">
+      <span class="activation-mark">C</span>
+      <p><strong>CleanChat ON</strong><small>허용 채팅만 남기고 악성 채팅을 숨깁니다.</small></p>
+    </div>
+
+    <div class="demo-summary" data-summary aria-hidden="true">
+      <button type="button" data-summary-close aria-label="요약 닫기">×</button>
+      <span class="summary-mark">✓</span>
+      <small>DEMO COMPLETE</small>
+      <h2>경기는 그대로, 채팅만 깨끗하게</h2>
+      <p>브라우저 안에서 판정해 원문을 서버로 보내지 않습니다.</p>
+      <div><span><b data-summary-total>0</b>개 판정</span><span><b data-summary-blocked>0</b>개 숨김</span><span><b>0</b>건 외부 전송</span></div>
+    </div>
+
+    <script src="demo.js"></script>
+  </body>
+</html>

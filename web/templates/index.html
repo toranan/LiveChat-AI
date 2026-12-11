@@ -1,0 +1,1619 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat-Cut Studio</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+
+<body>
+  <main class="layout">
+    <section class="hero card">
+      <p class="eyebrow">Chat-Cut Studio</p>
+      <h1>라이브 채팅 하이라이트로 쇼츠 자동 생성</h1>
+      <p class="hero-text">
+        채팅 기록을 업로드하거나 라이브 방송을 연결하세요. AI가 하이라이트를 분석해 트렌디한 자막과 훅 텍스트가 들어간 쇼츠로 즉시 변환합니다.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>작업 생성</h2>
+      <form id="job-form">
+        <div class="form-section">
+          <h3>동영상 소스 입력</h3>
+          <div class="mode-tabs" role="tablist" aria-label="작업 모드">
+            <button type="button" class="mode-tab is-active" data-mode-target="file">채팅 파일</button>
+            <button type="button" class="mode-tab" data-mode-target="live">아프리카TV(SOOP)</button>
+            <button type="button" class="mode-tab" data-mode-target="youtube">유튜브</button>
+          </div>
+          <input type="hidden" name="mode" id="mode-input" value="file" />
+          <p id="mode-help" class="mode-help">
+            다운로드 받은 채팅 파일과 영상 주소를 입력하세요.
+          </p>
+          <div class="grid">
+            <!-- 파일 모드 전용 -->
+            <label data-mode-field="file">
+              채팅 파일 (json/ndjson) 업로드
+              <input id="chat-file-input" type="file" name="chat_file" accept=".json,.ndjson" required />
+            </label>
+            <label data-mode-field="file" class="full-width">
+              라이브 스트리밍 주소 (m3u8 원본 URL)
+              <input id="m3u8-url-input" type="text" name="m3u8_url" inputmode="url" placeholder="https://..." />
+            </label>
+
+            <!-- 라이브 (SOOP) 전용 -->
+            <label data-mode-field="live" class="full-width is-hidden">
+              SOOP 방송 링크
+              <input id="broadcast-url-input" type="text" name="broadcast_url" inputmode="url" placeholder="https://play.sooplive.co.kr/..." />
+            </label>
+
+            <!-- 유튜브 모드 전용 -->
+            <label data-mode-field="youtube" class="full-width is-hidden">
+              유튜브 영상 링크
+              <input id="youtube-url-input" type="text" name="youtube_url" inputmode="url"
+                placeholder="https://www.youtube.com/watch?v=..." />
+            </label>
+          </div>
+        </div>
+
+        <details class="advanced-settings">
+          <summary>
+            <span class="summary-title">엔지니어/고급 설정 (AI 및 하이라이트 세부 조절)</span>
+            <span class="summary-icon">▼</span>
+          </summary>
+
+          <h4>공통 설정</h4>
+          <div class="grid">
+            <label data-mode-field="file,youtube">
+              최대 클립 생성 수
+              <input type="number" name="max_clips" min="1" value="3" />
+            </label>
+            <label>
+              자막 모델 크기
+              <select name="whisper_model">
+                <option value="tiny">Tiny (가장 빠름)</option>
+                <option value="small">Small</option>
+                <option value="medium">Medium</option>
+                <option value="large-v3-turbo" selected>Large-v3-Turbo (권장)</option>
+                <option value="large">Large (정확함)</option>
+              </select>
+            </label>
+            <label data-transcription-field>
+              자막 언어
+              <select name="whisper_lang">
+                <option value="ko" selected>한국어</option>
+                <option value="en">영어</option>
+                <option value="ja">일본어</option>
+              </select>
+            </label>
+            <label data-transcription-field>
+              전사 모드
+              <select name="transcription_mode">
+                <option value="none">사용 안 함</option>
+                <option value="fast">빠른 모드</option>
+                <option value="whisperx" selected>WhisperX 모드</option>
+              </select>
+            </label>
+            <div class="toggle-wrapper" data-mode-field="live,youtube">
+              <label class="toggle-label">
+                <span class="toggle-text">자막 만들기</span>
+                <input type="checkbox" name="with_subtitle" class="toggle-checkbox" />
+                <span class="toggle-switch"></span>
+              </label>
+            </div>
+          </div>
+
+          <h4 style="margin-top: 1.5rem;" data-mode-field="file,live">스트리밍/라이브 분석 설정</h4>
+          <p class="mode-help" data-mode-field="live">라이브 모드는 중지 버튼을 누를 때까지 계속 감시합니다. 저장된 클립은 실행 중에도 바로 남습니다.</p>
+          <div class="grid" data-mode-field="file,live">
+            <label>
+              방송 지연 보정 (초)
+              <input type="number" name="trigger_delay_sec" min="10" value="60" />
+            </label>
+            <label>
+              하이라이트 탐색 간격 (초)
+              <input type="number" name="window" min="1" value="12" />
+            </label>
+            <label>
+              반응 폭발 기준치
+              <input type="number" name="threshold" step="0.01" min="0" value="0.9" />
+            </label>
+            <label>
+              재감지 방지 쿨다운 (초)
+              <input type="number" name="cooldown" min="1" value="30" />
+            </label>
+            <label>
+              하이라이트 시작 전 여유 (초)
+              <input type="number" name="pre_sec" step="0.1" min="0" value="20" />
+            </label>
+            <label>
+              하이라이트 끝난 후 여유 (초)
+              <input type="number" name="post_sec" step="0.1" min="1" value="40" />
+            </label>
+          </div>
+
+          <h4 style="margin-top: 1.5rem;" data-mode-field="youtube">유튜브 분석 설정</h4>
+          <div class="grid" data-mode-field="youtube">
+            <label>
+              유튜브 하이라이트 탐지 방법
+              <select name="youtube_strategy">
+                <option value="auto" selected>많이 본 장면 우선 + 실패 시 소리 분석</option>
+                <option value="most_replayed">가장 많이 다시 본 장면만 (추천)</option>
+                <option value="audio_peak">소리가 가장 큰 구간만 찾기</option>
+              </select>
+            </label>
+            <label>
+              클립 길이 (초)
+              <input type="number" name="youtube_clip_duration_sec" min="15" max="90" value="45" />
+            </label>
+            <label>
+              추출 클립 간격 (초)
+              <input type="number" name="youtube_candidate_gap_sec" min="10" max="180" value="30" />
+            </label>
+          </div>
+        </details>
+
+        <div class="form-actions">
+          <button type="submit" class="primary">AI 모델 작동 시작</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card status">
+      <h2>작업 상태</h2>
+      <div class="status-grid">
+        <div class="status-item">
+          <span class="status-label">작업 ID</span>
+          <span id="job-id" class="status-value monospace">-</span>
+        </div>
+        <div class="status-item">
+          <span class="status-label">상태</span>
+          <span id="job-status" class="status-value badge">대기 중</span>
+        </div>
+      </div>
+      <div class="form-actions" style="margin-top: 0; padding-top: 0; border-top: 0; justify-content: flex-start;">
+        <button id="stop-job-button" type="button" class="secondary is-hidden">라이브 감시 중지</button>
+      </div>
+      <p class="status-message" id="job-message">새로운 작업을 대기하고 있습니다.</p>
+      <pre id="job-logs">로그가 없습니다.</pre>
+    </section>
+
+    <section class="card">
+      <h2>출력 영상 / 템플릿 편집</h2>
+      <p class="mode-help">추출된 원본 클립이 먼저 열립니다. 제목 후보를 고르고 색상과 위치를 조정한 뒤 각 클립별로 최종 렌더를 실행하세요.</p>
+      <div id="outputs" class="outputs"></div>
+    </section>
+  </main>
+
+  <script>
+    const CANVAS_WIDTH = 1080;
+    const CANVAS_HEIGHT = 1920;
+
+    const form = document.getElementById("job-form");
+    const jobIdEl = document.getElementById("job-id");
+    const statusEl = document.getElementById("job-status");
+    const messageEl = document.getElementById("job-message");
+    const logsEl = document.getElementById("job-logs");
+    const outputsEl = document.getElementById("outputs");
+    const stopJobButton = document.getElementById("stop-job-button");
+    const modeInput = document.getElementById("mode-input");
+    const modeHelp = document.getElementById("mode-help");
+    const modeTabs = document.querySelectorAll(".mode-tab");
+    const modeFields = document.querySelectorAll("[data-mode-field]");
+    const transcriptionFields = document.querySelectorAll("[data-transcription-field]");
+    const chatFileInput = document.getElementById("chat-file-input");
+    const youtubeUrlInput = document.getElementById("youtube-url-input");
+    const broadcastUrlInput = document.getElementById("broadcast-url-input");
+    const m3u8UrlInput = document.getElementById("m3u8-url-input");
+    const subtitleToggle = form.querySelector('input[name="with_subtitle"]');
+    const transcriptionModeSelect = form.querySelector('select[name="transcription_mode"]');
+
+    let currentJobId = null;
+    let currentJobMode = null;
+    let currentArtifacts = [];
+    let currentArtifactsSignature = "";
+    let currentOutputsSignature = "";
+    let pollTimer = null;
+    const editorStates = new Map();
+    const renderingArtifacts = new Set();
+    let interactionState = null;
+
+    const modeHelpText = {
+      file: "채팅 파일과 m3u8 원본 주소를 넣어 하이라이트를 뽑습니다.",
+      live: "SOOP 방송 링크만 넣으면 됩니다. 나머지는 내부에서 자동으로 해석합니다.",
+      youtube: "유튜브 링크 하나로 Most Replayed 우선 분석 후 쇼츠 후보를 생성합니다.",
+    };
+
+    function matchesMode(attrValue, mode) {
+      return attrValue
+        .split(",")
+        .map((value) => value.trim())
+        .includes(mode);
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function syncStopButton(status) {
+      const visible = currentJobMode === "live" && ["queued", "running", "stopping"].includes(status);
+      stopJobButton.classList.toggle("is-hidden", !visible);
+      stopJobButton.disabled = !visible || status === "stopping";
+      stopJobButton.textContent = status === "stopping" ? "중지 처리 중..." : "라이브 감시 중지";
+    }
+
+    function hexToRgba(hex, opacity) {
+      const clean = (hex || "#000000").replace("#", "");
+      const value = clean.length === 6 ? clean : "000000";
+      const r = Number.parseInt(value.slice(0, 2), 16);
+      const g = Number.parseInt(value.slice(2, 4), 16);
+      const b = Number.parseInt(value.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+    }
+
+    function stageScale(stageEl) {
+      return stageEl.clientWidth / CANVAS_WIDTH;
+    }
+
+    function seekPreview(videoEl, timeSec) {
+      const target = Math.max(0, Number(timeSec) || 0);
+      videoEl.dataset.pendingTime = String(target);
+      try {
+        videoEl.currentTime = target;
+      } catch (error) {
+        // wait for metadata
+      }
+    }
+
+    function subtitleSeekTime(state, cue) {
+      const cueOffsetSec = state.subtitleCuesRelativeToTrim ? cue.startSec + state.trimStartSec : cue.startSec;
+      const rawTarget = isRenderedPreview(state)
+        ? (state.subtitleCuesRelativeToTrim ? cue.startSec : cue.startSec - state.trimStartSec)
+        : cueOffsetSec;
+      const previewEnd = isRenderedPreview(state)
+        ? Math.max(0, state.trimEndSec - state.trimStartSec)
+        : state.editorClipDurationSec;
+      return clamp(rawTarget, 0, previewEnd);
+    }
+
+    function normalizeTitleSuggestions(value) {
+      if (Array.isArray(value)) {
+        return value.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim());
+      }
+      if (typeof value !== "string" || !value.trim()) {
+        return [];
+      }
+      const trimmed = value.trim();
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((item) => typeof item === "string" && item.trim()).map((item) => item.trim());
+        }
+      } catch (error) {
+        // fall through
+      }
+      const bracketStripped = trimmed
+        .replace(/^```json\s*/i, "")
+        .replace(/```$/i, "")
+        .replace(/^\[\s*/, "")
+        .replace(/\s*\]$/, "");
+
+      // Handle unquoted comma-separated list like `[ Title A, Title B ]`
+      if (bracketStripped.includes(",") && !bracketStripped.includes("\n")) {
+        return bracketStripped.split(",").map(item => item.replace(/^["'\[]+|["'\],]+$/g, "").trim()).filter(Boolean);
+      }
+
+      const lineItems = bracketStripped
+        .split("\n")
+        .map((item) => item.replace(/^[,\s]+|[,\s]+$/g, "").replace(/^["']|["']$/g, "").trim())
+        .filter(Boolean);
+      if (lineItems.length > 1) {
+        return lineItems;
+      }
+      return bracketStripped
+        .split(/\n{2,}|\n\s*-\s*|\n\s*\d+[.)]\s*/)
+        .map((item) => item.replace(/^["'\[]+|["'\],]+$/g, "").trim())
+        .filter(Boolean);
+    }
+
+    function normalizeSubtitleCues(value) {
+      if (!Array.isArray(value)) {
+        return [];
+      }
+      return value
+        .map((item) => ({
+          startSec: Number(item?.start_sec || 0),
+          endSec: Number(item?.end_sec || 0),
+          text: typeof item?.text === "string" ? item.text : "",
+        }))
+        .filter((item) => item.text.trim() && item.endSec > item.startSec);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function formatCueTime(value) {
+      const totalMs = Math.max(0, Math.round((Number(value) || 0) * 1000));
+      const totalSec = Math.floor(totalMs / 1000);
+      const minutes = Math.floor(totalSec / 60);
+      const seconds = totalSec % 60;
+      const milliseconds = totalMs % 1000;
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${String(milliseconds).padStart(3, "0")}`;
+    }
+
+    function cueToDisplayRange(state, cue) {
+      if (state.subtitleCuesRelativeToTrim) {
+        const startSec = Math.max(0, cue.startSec);
+        const endSec = Math.max(startSec, cue.endSec);
+        return { startSec, endSec };
+      }
+      const startSec = Math.max(0, cue.startSec - state.trimStartSec);
+      const endSec = Math.max(startSec, Math.min(state.trimEndSec, cue.endSec) - state.trimStartSec);
+      return { startSec, endSec };
+    }
+
+    function displayCueTime(state, cue, edge) {
+      const range = cueToDisplayRange(state, cue);
+      return formatCueTime(edge === "end" ? range.endSec : range.startSec);
+    }
+
+    function parseDisplayedCueTime(state, value) {
+      const parsed = parseCueTime(value);
+      if (parsed === null) {
+        return null;
+      }
+      const basisOffsetSec = state.subtitleCuesRelativeToTrim ? 0 : state.trimStartSec;
+      return clamp(parsed + basisOffsetSec, 0, state.editorClipDurationSec);
+    }
+
+    function cuePercent(state, valueSec) {
+      if (!state.editorClipDurationSec) {
+        return 0;
+      }
+      return (valueSec / state.editorClipDurationSec) * 100;
+    }
+
+    function buildSubtitleLanes(cues) {
+      // lanes[i] = the endSec of the last cue placed in lane i
+      const laneEndTimes = [];
+      return cues.map((cue, index) => {
+        // Find the first lane where this cue doesn't overlap (cue starts after the lane's last end)
+        let laneIndex = laneEndTimes.findIndex((endSec) => cue.startSec >= endSec);
+        if (laneIndex === -1) {
+          // All lanes are occupied — open a new lane
+          laneIndex = laneEndTimes.length;
+        }
+        laneEndTimes[laneIndex] = cue.endSec;
+        return { cue, index, laneIndex };
+      });
+    }
+
+    function syncModeFields() {
+      const mode = modeInput.value;
+      for (const el of modeFields) {
+        const fieldModes = el.getAttribute("data-mode-field");
+        const visible = matchesMode(fieldModes, mode);
+        el.classList.toggle("is-hidden", !visible);
+        for (const field of el.querySelectorAll("input, select, textarea")) {
+          field.disabled = !visible;
+        }
+      }
+      chatFileInput.required = mode === "file";
+      youtubeUrlInput.required = mode === "youtube";
+      broadcastUrlInput.required = mode === "live";
+      m3u8UrlInput.required = mode === "file";
+      modeHelp.textContent = modeHelpText[mode];
+      for (const tab of modeTabs) {
+        const active = tab.dataset.modeTarget === mode;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      }
+      syncTranscriptionFields();
+    }
+
+    function syncTranscriptionFields() {
+      const enabled = Boolean(subtitleToggle?.checked);
+      if (transcriptionModeSelect) {
+        if (!enabled) {
+          if (transcriptionModeSelect.value !== "none") {
+            transcriptionModeSelect.dataset.previousValue = transcriptionModeSelect.value;
+          }
+          transcriptionModeSelect.value = "none";
+        } else if (transcriptionModeSelect.value === "none") {
+          transcriptionModeSelect.value = transcriptionModeSelect.dataset.previousValue || "whisperx";
+        }
+      }
+      for (const el of transcriptionFields) {
+        el.classList.toggle("is-disabled", !enabled);
+        for (const field of el.querySelectorAll("input, select, textarea")) {
+          field.disabled = !enabled;
+        }
+      }
+    }
+
+    function artifactToState(artifact) {
+      return {
+        artifactId: artifact.artifact_id,
+        src: artifact.src,
+        previewSrc: artifact.preview_src || artifact.src,
+        title: artifact.title || "",
+        titleLine1: "",
+        titleLine2: "",
+        titleSuggestions: normalizeTitleSuggestions(artifact.title_suggestions),
+        renderState: artifact.render_state || "draft",
+        layout: artifact.layout || "top_title_stack",
+        titlePanelHeight: artifact.title_panel_height || 430,
+        titleFontSize: artifact.title_font_size || 100,
+        titleTextAlign: artifact.title_text_align || "center",
+        titleVerticalAlign: artifact.title_vertical_align || "center",
+        titleBoxX: artifact.title_box_x || 120,
+        titleBoxY: artifact.title_box_y || 120,
+        titleBoxWidth: artifact.title_box_width || 840,
+        titleBoxHeight: artifact.title_box_height || 240,
+        titlePrimaryColor: artifact.title_primary_color || "#FFFFFF",
+        titleAccentColor: artifact.title_accent_color || "#FFCC33",
+        titleBackgroundColor: artifact.title_background_color || "#000000",
+        titleBackgroundOpacity: artifact.title_background_opacity || 0,
+        cropXPct: artifact.crop_x_pct !== undefined ? artifact.crop_x_pct : 50,
+        cropYPct: artifact.crop_y_pct !== undefined ? artifact.crop_y_pct : 50,
+        zoomScale: Number(artifact.zoom_scale || 1.08),
+        trimStartSec: Number(artifact.trim_start_sec || 0),
+        trimEndSec: Number(artifact.trim_end_sec || 45),
+        originalTrimStartSec: Number(artifact.trim_start_sec || 0),
+        originalTrimEndSec: Number(artifact.trim_end_sec || 45),
+        editorClipDurationSec: Number(artifact.editor_clip_duration_sec || 45),
+        withSubtitle: Boolean(artifact.with_subtitle),
+        hasSubtitle: Boolean(artifact.has_subtitle),
+        subtitleCuesRelativeToTrim: Boolean(artifact.subtitle_cues_relative_to_trim),
+        subtitleCues: normalizeSubtitleCues(artifact.subtitle_cues),
+        selectedSubtitleCueIndex: Array.isArray(artifact.subtitle_cues) && artifact.subtitle_cues.length > 0 ? 0 : -1,
+        dirty: false,
+      };
+    }
+
+    function ensureEditorState(artifact) {
+      const fresh = artifactToState(artifact);
+      const existing = editorStates.get(fresh.artifactId);
+      if (existing && existing.dirty) {
+        existing.src = fresh.src;
+        existing.previewSrc = fresh.previewSrc;
+        existing.renderState = fresh.renderState;
+        existing.titleSuggestions = fresh.titleSuggestions;
+        existing.hasSubtitle = fresh.hasSubtitle;
+        existing.editorClipDurationSec = fresh.editorClipDurationSec;
+        existing.originalTrimStartSec = fresh.trimStartSec;
+        existing.originalTrimEndSec = fresh.trimEndSec;
+        existing.subtitleCuesRelativeToTrim = fresh.subtitleCuesRelativeToTrim;
+        if (!existing.subtitleCues || existing.subtitleCues.length === 0) {
+          existing.subtitleCues = fresh.subtitleCues;
+        }
+        if (existing.selectedSubtitleCueIndex >= existing.subtitleCues.length) {
+          existing.selectedSubtitleCueIndex = existing.subtitleCues.length > 0 ? 0 : -1;
+        }
+        if (!existing.hasSubtitle) {
+          existing.withSubtitle = false;
+        }
+        return existing;
+      }
+      editorStates.set(fresh.artifactId, fresh);
+      return fresh;
+    }
+
+    function renderTitleSuggestions(state, refs) {
+      if (currentJobMode === "youtube") {
+        refs.titleSuggestions.innerHTML = "";
+        refs.titleSuggestions.classList.add("is-hidden");
+        return;
+      }
+      refs.titleSuggestions.classList.remove("is-hidden");
+      refs.titleSuggestions.innerHTML = "";
+      if (!state.titleSuggestions || state.titleSuggestions.length === 0) {
+        refs.titleSuggestions.innerHTML = '<p class="muted suggestion-empty">추천 제목이 아직 없습니다.</p>';
+        return;
+      }
+      state.titleSuggestions.forEach((suggestion, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "suggestion-chip";
+        button.innerHTML = `<strong>추천 제목 ${index + 1}</strong><span>${suggestion.replace(/\n/g, "<br />")}</span>`;
+        button.addEventListener("click", () => {
+          state.title = suggestion;
+          const lines = suggestion.split("\n");
+          state.titleLine1 = lines[0] || "";
+          state.titleLine2 = lines.slice(1).join(" ").trim();
+          state.dirty = true;
+          refs.titleLine1.value = state.titleLine1;
+          refs.titleLine2.value = state.titleLine2;
+          renderPreview(state, refs);
+        });
+        refs.titleSuggestions.appendChild(button);
+      });
+    }
+
+    function renderSubtitleTimeline(state, refs) {
+      // renderSubtitleTimeline redirects to the new inline list
+      renderSubtitleInlineList(state, refs);
+    }
+
+    function renderSubtitleInlineList(state, refs) {
+      refs.subtitleInlineList.innerHTML = "";
+      if (!state.hasSubtitle || !state.subtitleCues || state.subtitleCues.length === 0) {
+        refs.subtitleInlineList.innerHTML = '<p class="muted suggestion-empty">생성된 자막 초안이 아직 없습니다.</p>';
+        return;
+      }
+
+      const visibleCues = state.subtitleCues
+        .map((cue, index) => ({ cue, index }))
+        .filter(({ cue }) => {
+          if (state.subtitleCuesRelativeToTrim) {
+            return cue.endSec > 0 && cue.startSec < Math.max(0, state.trimEndSec - state.trimStartSec);
+          }
+          return cue.endSec > state.trimStartSec && cue.startSec < state.trimEndSec;
+        });
+
+      if (visibleCues.length === 0) {
+        refs.subtitleInlineList.innerHTML = '<p class="muted suggestion-empty">선택 구간 안에 보이는 자막이 없습니다.</p>';
+        return;
+      }
+
+      visibleCues.forEach(({ cue, index }) => {
+        const row = document.createElement("div");
+        row.className = `sil-row${state.selectedSubtitleCueIndex === index ? " is-selected" : ""}`;
+        row.dataset.cueIndex = String(index);
+
+        // Index badge + seek button
+        const badge = document.createElement("button");
+        badge.type = "button";
+        badge.className = "sil-badge";
+        badge.title = "이 시점으로 이동";
+        badge.textContent = String(index + 1);
+        badge.addEventListener("click", () => {
+          focusSubtitleCue(state, refs, index);
+        });
+
+        // Time section
+        const timeWrap = document.createElement("div");
+        timeWrap.className = "sil-time";
+
+        const startInput = document.createElement("input");
+        startInput.type = "text";
+        startInput.className = "sil-time-input";
+        startInput.value = displayCueTime(state, cue, "start");
+        startInput.title = "시작 시간 (선택 구간 기준 MM:SS.mmm)";
+        startInput.addEventListener("change", () => {
+          const parsed = parseDisplayedCueTime(state, startInput.value);
+          if (parsed !== null && parsed < cue.endSec) {
+            cue.startSec = parsed;
+            state.dirty = true;
+          }
+          startInput.value = displayCueTime(state, cue, "start");
+        });
+
+        const sep = document.createElement("span");
+        sep.className = "sil-time-sep";
+        sep.textContent = "→";
+
+        const endInput = document.createElement("input");
+        endInput.type = "text";
+        endInput.className = "sil-time-input";
+        endInput.value = displayCueTime(state, cue, "end");
+        endInput.title = "종료 시간 (선택 구간 기준 MM:SS.mmm)";
+        endInput.addEventListener("change", () => {
+          const parsed = parseDisplayedCueTime(state, endInput.value);
+          if (parsed !== null && parsed > cue.startSec) {
+            cue.endSec = parsed;
+            state.dirty = true;
+          }
+          endInput.value = displayCueTime(state, cue, "end");
+        });
+
+        timeWrap.appendChild(startInput);
+        timeWrap.appendChild(sep);
+        timeWrap.appendChild(endInput);
+
+        // Text textarea
+        const textInput = document.createElement("textarea");
+        textInput.className = "sil-text";
+        textInput.rows = 2;
+        textInput.value = cue.text;
+        textInput.addEventListener("input", () => {
+          cue.text = textInput.value;
+          state.dirty = true;
+        });
+
+        row.addEventListener("click", (event) => {
+          if (event.target.closest("textarea, input, button")) {
+            return;
+          }
+          focusSubtitleCue(state, refs, index);
+        });
+
+        row.appendChild(badge);
+        row.appendChild(timeWrap);
+        row.appendChild(textInput);
+        refs.subtitleInlineList.appendChild(row);
+      });
+    }
+
+    function parseCueTime(value) {
+      // Parses MM:SS.mmm or MM:SS format → seconds
+      const match = value.trim().match(/^(\d+):(\d{2})(?:[.,](\d{1,3}))?$/);
+      if (!match) return null;
+      const minutes = parseInt(match[1], 10);
+      const seconds = parseInt(match[2], 10);
+      const ms = match[3] ? parseInt(match[3].padEnd(3, "0"), 10) : 0;
+      return minutes * 60 + seconds + ms / 1000;
+    }
+
+    function focusSubtitleCue(state, refs, index) {
+      if (index < 0 || index >= state.subtitleCues.length) {
+        return;
+      }
+      state.selectedSubtitleCueIndex = index;
+      const cue = state.subtitleCues[index];
+      refs.previewVideo.pause();
+      seekPreview(refs.previewVideo, subtitleSeekTime(state, cue));
+      // Scroll the row into view
+      requestAnimationFrame(() => {
+        const row = refs.subtitleInlineList.querySelector(`.sil-row[data-cue-index="${index}"]`);
+        row?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        refs.subtitleInlineList.querySelectorAll(".sil-row").forEach((r) => r.classList.remove("is-selected"));
+        row?.classList.add("is-selected");
+      });
+    }
+
+    function syncSelectedSubtitleEditor() { /* no-op: inline list handles editing */ }
+    function renderSubtitleCueList(state, refs) { renderSubtitleInlineList(state, refs); }
+
+    function syncEditorControls(state, refs) {
+      const titleLines = (state.title || "").split("\n");
+      state.titleLine1 = titleLines[0] || "";
+      state.titleLine2 = titleLines.slice(1).join(" ").trim();
+      refs.titleLine1.value = state.titleLine1;
+      refs.titleLine2.value = state.titleLine2;
+      refs.layout.value = state.layout;
+      refs.zoomScale.value = String(state.zoomScale);
+      refs.zoomScaleRow.classList.toggle("is-hidden", state.layout !== "zoom_fill");
+      refs.fontSize.value = state.titleFontSize;
+      refs.panelHeight.value = state.titlePanelHeight;
+      refs.primaryColor.value = state.titlePrimaryColor;
+      refs.accentColor.value = state.titleAccentColor;
+      refs.cropX.value = state.cropXPct;
+      refs.cropY.value = state.cropYPct;
+      refs.withSubtitle.checked = state.withSubtitle;
+      refs.withSubtitle.disabled = !state.hasSubtitle;
+      refs.trimStartInput.value = state.trimStartSec.toFixed(1);
+      refs.trimEndInput.value = state.trimEndSec.toFixed(1);
+      refs.trimStartInput.max = Math.max(0, state.editorClipDurationSec - 10).toFixed(1);
+      refs.trimEndInput.min = Math.min(state.editorClipDurationSec, state.trimStartSec + 10).toFixed(1);
+      refs.trimEndInput.max = state.editorClipDurationSec.toFixed(1);
+      refs.positionReadout.textContent = `x: ${state.titleBoxX}, y: ${state.titleBoxY}`;
+      refs.sizeReadout.textContent = `w: ${state.titleBoxWidth}, h: ${state.titleBoxHeight}`;
+      refs.trimReadout.textContent = `선택 구간: ${state.trimStartSec.toFixed(1)}s - ${state.trimEndSec.toFixed(1)}s`;
+      const startPct = (state.trimStartSec / state.editorClipDurationSec) * 100;
+      const endPct = (state.trimEndSec / state.editorClipDurationSec) * 100;
+      refs.trimSelection.style.left = `${startPct}%`;
+      refs.trimSelection.style.width = `${endPct - startPct}%`;
+      refs.trimMaskBefore.style.width = `${startPct}%`;
+      refs.trimMaskAfter.style.width = `${100 - endPct}%`;
+      refs.trimStartHandle.style.left = `${startPct}%`;
+      refs.trimEndHandle.style.left = `${endPct}%`;
+      refs.trimWindowStart.textContent = `${state.trimStartSec.toFixed(1)}s`;
+      refs.trimWindowEnd.textContent = `${state.trimEndSec.toFixed(1)}s`;
+      refs.stateLabel.textContent = state.renderState === "rendered"
+        ? (state.dirty ? "저장 안 된 변경이 있습니다. 지금 미리보기는 편집 원본 기준입니다." : "최종 렌더됨. 아래 버튼으로 바로 다운로드할 수 있습니다.")
+        : "원본 추출 클립";
+      refs.currentLink.href = state.src;
+      refs.currentLink.classList.toggle("is-disabled", state.renderState !== "rendered");
+      refs.currentLink.textContent = state.renderState === "rendered" ? "현재 결과 열기" : "현재 결과 없음";
+      refs.downloadLink.href = state.src;
+      refs.downloadLink.download = `${state.artifactId}.mp4`;
+      refs.downloadLink.classList.toggle("is-disabled", state.renderState !== "rendered");
+      refs.rawLink.href = state.previewSrc;
+      refs.rawLink.textContent = state.renderState === "rendered" ? "편집 원본 열기" : "원본 클립 열기";
+      refs.submitButton.disabled = renderingArtifacts.has(state.artifactId);
+      refs.submitButton.textContent = renderingArtifacts.has(state.artifactId) ? "최종 영상 만드는 중..." : "최종 영상 만들기";
+      renderTitleSuggestions(state, refs);
+      renderSubtitleTimeline(state, refs);
+      renderSubtitleCueList(state, refs);
+      syncSelectedSubtitleEditor(state, refs);
+      renderPreview(state, refs);
+    }
+
+    function updateEditorStateFromControls(state, refs) {
+      state.titleLine1 = refs.titleLine1.value.trim();
+      state.titleLine2 = refs.titleLine2.value.trim();
+      state.title = [state.titleLine1, state.titleLine2].filter(Boolean).join("\n");
+      state.layout = refs.layout.value;
+      state.zoomScale = Number(refs.zoomScale.value);
+      state.titleFontSize = Number(refs.fontSize.value);
+      state.titlePanelHeight = Number(refs.panelHeight.value);
+      state.titlePrimaryColor = refs.primaryColor.value;
+      state.titleAccentColor = refs.accentColor.value;
+      state.cropXPct = Number(refs.cropX.value);
+      state.cropYPct = Number(refs.cropY.value);
+      state.withSubtitle = refs.withSubtitle.checked;
+      state.dirty = true;
+      syncEditorControls(state, refs);
+    }
+
+    function applyTrimInputs(state, refs, options = {}) {
+      const rawStart = Number(refs.trimStartInput.value);
+      const rawEnd = Number(refs.trimEndInput.value);
+      const parsedStart = Number.isFinite(rawStart) ? rawStart : state.trimStartSec;
+      const parsedEnd = Number.isFinite(rawEnd) ? rawEnd : state.trimEndSec;
+      applyTrimRange(state, refs, parsedStart, parsedEnd, options);
+    }
+
+    function applyTrimRange(state, refs, nextStart, nextEnd, options = {}) {
+      const seekTarget = options.seekTarget || "start";
+      const roundedStart = Math.round(clamp(nextStart, 0, Math.max(0, state.editorClipDurationSec - 10)) * 10) / 10;
+      const roundedEnd = Math.round(clamp(nextEnd, roundedStart + 10, state.editorClipDurationSec) * 10) / 10;
+      state.trimStartSec = roundedStart;
+      state.trimEndSec = roundedEnd;
+      state.dirty = true;
+      refs.previewVideo.pause();
+      if (seekTarget === "end") {
+        seekPreview(refs.previewVideo, state.trimEndSec);
+      } else if (seekTarget === "current" && Number.isFinite(options.seekTimeSec)) {
+        seekPreview(refs.previewVideo, options.seekTimeSec);
+      } else {
+        seekPreview(refs.previewVideo, state.trimStartSec);
+      }
+      syncEditorControls(state, refs);
+    }
+
+    function currentEditorPlaybackTime(state, refs) {
+      const currentTime = Math.max(0, Number(refs.previewVideo.currentTime) || 0);
+      return isRenderedPreview(state)
+        ? clamp(state.trimStartSec + currentTime, 0, state.editorClipDurationSec)
+        : clamp(currentTime, 0, state.editorClipDurationSec);
+    }
+
+    function nudgeTrimBoundary(state, refs, boundary, deltaSec) {
+      if (boundary === "start") {
+        applyTrimRange(state, refs, state.trimStartSec + deltaSec, state.trimEndSec, { seekTarget: "start" });
+        return;
+      }
+      applyTrimRange(state, refs, state.trimStartSec, state.trimEndSec + deltaSec, { seekTarget: "end" });
+    }
+
+    function setTrimBoundaryFromCurrent(state, refs, boundary) {
+      const currentSec = currentEditorPlaybackTime(state, refs);
+      if (boundary === "start") {
+        applyTrimRange(state, refs, currentSec, state.trimEndSec, {
+          seekTarget: "current",
+          seekTimeSec: currentSec,
+        });
+        return;
+      }
+      applyTrimRange(state, refs, state.trimStartSec, currentSec, {
+        seekTarget: "current",
+        seekTimeSec: currentSec,
+      });
+    }
+
+    function resetTrimRange(state, refs) {
+      applyTrimRange(state, refs, state.originalTrimStartSec, state.originalTrimEndSec, { seekTarget: "start" });
+    }
+
+    function centerTitleHorizontally(state, refs) {
+      state.titleBoxX = Math.round((CANVAS_WIDTH - state.titleBoxWidth) / 2);
+      state.dirty = true;
+      syncEditorControls(state, refs);
+    }
+
+    function isRenderedPreview(state) {
+      return state.renderState === "rendered" && !state.dirty && Boolean(state.src);
+    }
+
+    function renderPreview(state, refs) {
+      const renderedPreview = isRenderedPreview(state);
+      const playbackSrc = renderedPreview ? state.src : state.previewSrc;
+      const scale = stageScale(refs.previewStage);
+      if (refs.previewVideo.dataset.src !== playbackSrc) {
+        refs.previewVideo.pause();
+        refs.previewVideo.src = playbackSrc;
+        refs.previewVideo.dataset.src = playbackSrc;
+        refs.previewVideo.load();
+      }
+      refs.previewVideo.classList.toggle("cover", false);
+      refs.previewVideo.style.setProperty(
+        "--preview-video-scale",
+        state.layout === "zoom_fill" ? String(state.zoomScale) : "1",
+      );
+      // Show crop position in preview using object-position
+      if (state.layout === "zoom_fill") {
+        refs.previewVideo.style.objectPosition = `${state.cropXPct}% ${state.cropYPct}%`;
+      } else {
+        refs.previewVideo.style.objectPosition = "";
+      }
+      const previewTrimStart = renderedPreview ? 0 : state.trimStartSec;
+      const previewTrimEnd = renderedPreview ? state.trimEndSec - state.trimStartSec : state.trimEndSec;
+      const trimChanged = refs.previewVideo.dataset.trimStart !== String(previewTrimStart);
+      refs.previewVideo.dataset.trimStart = String(previewTrimStart);
+      refs.previewVideo.dataset.trimEnd = String(previewTrimEnd);
+      if (trimChanged) {
+        seekPreview(refs.previewVideo, previewTrimStart);
+      }
+      refs.previewTitleBox.classList.toggle("is-hidden", renderedPreview);
+      refs.previewHelp.textContent = renderedPreview
+        ? "지금 보이는 화면은 최종 렌더 결과입니다. 소리, 길이, 제목 반영 상태를 그대로 확인한 뒤 바로 다운로드할 수 있습니다."
+        : "영상은 편집용 원본 추출 클립입니다. 제목 박스를 드래그해서 움직이고 오른쪽 아래 핸들로 크기를 조절하세요.";
+      refs.previewTitleBox.style.left = `${state.titleBoxX * scale}px`;
+      refs.previewTitleBox.style.top = `${state.titleBoxY * scale}px`;
+      refs.previewTitleBox.style.width = `${state.titleBoxWidth * scale}px`;
+      refs.previewTitleBox.style.height = `${state.titleBoxHeight * scale}px`;
+      refs.previewTitleBox.style.textAlign = state.titleTextAlign;
+      refs.previewTitleBox.style.justifyContent = state.titleVerticalAlign === "center" ? "center" : "flex-start";
+      refs.previewTitleBox.style.background = hexToRgba(
+        state.titleBackgroundColor,
+        state.titleBackgroundOpacity,
+      );
+      refs.previewTitleBox.style.paddingTop = state.titleVerticalAlign === "center" ? "0" : `${Math.max(12, state.titleBoxHeight * scale * 0.1)}px`;
+      refs.previewTitleText.style.fontSize = `${state.titleFontSize * scale}px`;
+
+      const lines = (state.title || "").split("\n").map((line) => line.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        refs.previewTitleText.innerHTML = '<span class="preview-line preview-line-primary">제목을 입력하세요</span>';
+      } else {
+        refs.previewTitleText.innerHTML = lines
+          .map((line, index) => {
+            const color = index === 0 ? state.titlePrimaryColor : state.titleAccentColor;
+            return `<span class="preview-line" style="color:${color}">${line}</span>`;
+          })
+          .join("");
+      }
+      renderPreviewSubtitle(state, refs);
+    }
+
+    function computePreviewVideoBounds(state, refs) {
+      const stageWidth = refs.previewStage.clientWidth || 0;
+      const stageHeight = refs.previewStage.clientHeight || 0;
+      const videoWidth = refs.previewVideo.videoWidth || 16;
+      const videoHeight = refs.previewVideo.videoHeight || 9;
+      if (!stageWidth || !stageHeight || !videoWidth || !videoHeight) {
+        return {
+          stageWidth,
+          stageHeight,
+          contentWidth: stageWidth,
+          contentHeight: stageHeight,
+          offsetX: 0,
+          offsetY: 0,
+        };
+      }
+      if (state.layout === "zoom_fill") {
+        return {
+          stageWidth,
+          stageHeight,
+          contentWidth: stageWidth,
+          contentHeight: stageHeight,
+          offsetX: 0,
+          offsetY: 0,
+        };
+      }
+      const stageAspect = stageWidth / stageHeight;
+      const videoAspect = videoWidth / videoHeight;
+      if (videoAspect > stageAspect) {
+        const contentWidth = stageWidth;
+        const contentHeight = stageWidth / videoAspect;
+        return {
+          stageWidth,
+          stageHeight,
+          contentWidth,
+          contentHeight,
+          offsetX: 0,
+          offsetY: (stageHeight - contentHeight) / 2,
+        };
+      }
+      const contentHeight = stageHeight;
+      const contentWidth = stageHeight * videoAspect;
+      return {
+        stageWidth,
+        stageHeight,
+        contentWidth,
+        contentHeight,
+        offsetX: (stageWidth - contentWidth) / 2,
+        offsetY: 0,
+      };
+    }
+
+    function renderPreviewSubtitle(state, refs) {
+      if (!refs.previewSubtitleBox || !refs.previewSubtitleText) {
+        return;
+      }
+      const renderedPreview = isRenderedPreview(state);
+      const enabled = Boolean(state.hasSubtitle && state.subtitleCues?.length);
+      if (!enabled || renderedPreview) {
+        refs.previewSubtitleBox.classList.add("is-hidden");
+        refs.previewSubtitleText.innerHTML = "";
+        return;
+      }
+      const scale = stageScale(refs.previewStage);
+      const bounds = computePreviewVideoBounds(state, refs);
+      const fontPx = Math.max(16, Math.round(74 * scale));
+      refs.previewSubtitleText.style.setProperty("--preview-subtitle-font-size", `${fontPx}px`);
+      refs.previewSubtitleBox.style.width = `${Math.min(bounds.stageWidth * 0.9, Math.max(180, bounds.contentWidth * 0.92))}px`;
+      const outsideBottomGap = Math.max(0, bounds.stageHeight - (bounds.offsetY + bounds.contentHeight));
+      const subtitleInset = Math.max(10, 28 * scale);
+      refs.previewSubtitleBox.style.top = "auto";
+      refs.previewSubtitleBox.style.bottom = `${outsideBottomGap + subtitleInset}px`;
+      const currentSec = Math.max(0, Number(refs.previewVideo.currentTime) || 0);
+      const activeCues = state.subtitleCues.filter(
+        (cue) => cue.startSec <= currentSec && currentSec < cue.endSec + 0.03,
+      );
+      if (activeCues.length === 0) {
+        refs.previewSubtitleBox.classList.add("is-hidden");
+        refs.previewSubtitleText.innerHTML = "";
+        return;
+      }
+      refs.previewSubtitleBox.classList.remove("is-hidden");
+      refs.previewSubtitleText.innerHTML = activeCues
+        .flatMap((cue) => cue.text.split("\n"))
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => `<span class="preview-subtitle-line">${escapeHtml(line)}</span>`)
+        .join("");
+    }
+
+    function createEditorItem(state) {
+      const item = document.createElement("article");
+      item.className = "output-editor";
+      item.innerHTML = `
+          <div class="preview-column">
+            <h3 class="output-title">${state.artifactId}</h3>
+            <div class="preview-stage">
+              <video class="preview-video" controls playsinline preload="metadata"></video>
+              <div class="preview-subtitle-box is-hidden">
+                <div class="preview-subtitle-text"></div>
+              </div>
+              <div class="preview-title-box">
+                <div class="preview-title-text"></div>
+                <div class="preview-resize-handle"></div>
+              </div>
+            </div>
+            <div class="trim-visual">
+              <div class="trim-visual-track">
+                <div class="trim-visual-mask trim-visual-mask-before"></div>
+                <div class="trim-visual-selection"></div>
+                <div class="trim-visual-handle trim-visual-handle-start"></div>
+                <div class="trim-visual-handle trim-visual-handle-end"></div>
+                <div class="trim-visual-mask trim-visual-mask-after"></div>
+              </div>
+              <div class="trim-visual-labels">
+                <span class="trim-window-start">0.0s</span>
+                <span class="trim-window-end">0.0s</span>
+              </div>
+            </div>
+            <p class="preview-help">영상은 원본 추출 클립입니다. 제목 박스를 드래그해서 움직이고 오른쪽 아래 핸들로 크기를 조절하세요.</p>
+            <p class="output-state"></p>
+            <div class="output-actions">
+              <a class="raw-link" target="_blank" rel="noreferrer">원본 클립 열기</a>
+              <a class="current-link" target="_blank" rel="noreferrer">현재 결과 열기</a>
+              <a class="download-link">최종본 다운로드</a>
+            </div>
+          </div>
+          <form class="editor-grid inline-editor-form">
+            <div class="full-width title-line-grid">
+              <label>
+                제목 첫 줄
+                <input class="editor-title-line1" type="text" placeholder="첫 줄을 입력하세요" />
+              </label>
+              <label>
+                제목 둘째 줄
+                <input class="editor-title-line2" type="text" placeholder="둘째 줄을 입력하세요" />
+              </label>
+            </div>
+            <div class="full-width editor-suggestions-block">
+              <span class="editor-suggestions-label">추천 제목</span>
+              <div class="editor-title-suggestions editor-suggestions"></div>
+            </div>
+            <div class="full-width subtitle-draft-block">
+              <div class="subtitle-draft-header">
+                <span class="editor-suggestions-label">자막 초안</span>
+                <span class="subtitle-draft-help">자막을 클릭하면 영상이 그 시점으로 이동합니다. 시간과 문구를 직접 수정할 수 있습니다.</span>
+              </div>
+              <div class="subtitle-inline-list"></div>
+            </div>
+            <label>
+              레이아웃
+              <select class="editor-layout">
+                <option value="top_title_stack">상단 제목 + 원본 비율 유지</option>
+                <option value="zoom_fill">살짝 확대</option>
+              </select>
+            </label>
+            <label class="editor-zoom-scale-row is-hidden">
+              확대 정도
+              <input class="editor-zoom-scale" type="range" min="1" max="1.35" step="0.01" />
+            </label>
+            <label>
+              글자 크기
+              <input class="editor-font-size" type="number" min="32" max="220" />
+            </label>
+            <label>
+              제목 영역 높이
+              <input class="editor-panel-height" type="number" min="120" max="900" />
+            </label>
+            <label>
+              첫 줄 색상
+              <input class="editor-primary-color" type="color" />
+            </label>
+            <label>
+              강조 줄 색상
+              <input class="editor-accent-color" type="color" />
+            </label>
+            <label data-mode-field="crop_fill" class="is-hidden">
+              크롭 좌우 위치
+              <div style="display:flex;align-items:center;gap:0.5rem">
+                <span style="font-size:0.75rem;color:var(--text-muted)">왼</span>
+                <input class="editor-crop-x" type="range" min="0" max="100" step="1" style="flex:1" />
+                <span style="font-size:0.75rem;color:var(--text-muted)">오른</span>
+              </div>
+            </label>
+            <label data-mode-field="crop_fill" class="is-hidden">
+              크롭 상하 위치
+              <div style="display:flex;align-items:center;gap:0.5rem">
+                <span style="font-size:0.75rem;color:var(--text-muted)">위</span>
+                <input class="editor-crop-y" type="range" min="0" max="100" step="1" style="flex:1" />
+                <span style="font-size:0.75rem;color:var(--text-muted)">아래</span>
+              </div>
+            </label>
+            <label class="editor-toggle">
+              <span>자막 유지</span>
+              <input class="editor-with-subtitle" type="checkbox" />
+            </label>
+            <label>
+              클립 시작 (초)
+              <input class="editor-trim-start-input" type="number" min="0" step="0.1" />
+            </label>
+            <label>
+              클립 끝 (초)
+              <input class="editor-trim-end-input" type="number" min="10" step="0.1" />
+            </label>
+            <div class="full-width trim-action-group">
+              <div class="trim-action-row">
+                <span class="trim-action-label">현재 재생 위치 기준</span>
+                <div class="trim-button-row">
+                  <button type="button" class="secondary trim-anchor-start-button">현재 위치를 시작으로</button>
+                  <button type="button" class="secondary trim-anchor-end-button">현재 위치를 끝으로</button>
+                  <button type="button" class="secondary trim-reset-button">추천 구간으로 되돌리기</button>
+                </div>
+              </div>
+              <div class="trim-action-row">
+                <span class="trim-action-label">시작 미세조정</span>
+                <div class="trim-button-row">
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="start" data-delta="-1">-1초</button>
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="start" data-delta="-0.5">-0.5초</button>
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="start" data-delta="0.5">+0.5초</button>
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="start" data-delta="1">+1초</button>
+                </div>
+              </div>
+              <div class="trim-action-row">
+                <span class="trim-action-label">끝 미세조정</span>
+                <div class="trim-button-row">
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="end" data-delta="-1">-1초</button>
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="end" data-delta="-0.5">-0.5초</button>
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="end" data-delta="0.5">+0.5초</button>
+                  <button type="button" class="secondary trim-nudge-button" data-boundary="end" data-delta="1">+1초</button>
+                </div>
+              </div>
+            </div>
+            <div class="editor-metrics">
+              <span class="editor-position-readout"></span>
+              <span class="editor-size-readout"></span>
+              <span class="editor-trim-readout"></span>
+            </div>
+            <div class="full-width title-position-actions">
+              <button type="button" class="secondary title-center-button">제목 가로 가운데 맞춤</button>
+            </div>
+            <div class="form-actions editor-actions">
+              <button type="submit" class="primary editor-submit-button">최종 영상 만들기</button>
+            </div>
+          </form>
+        `;
+
+      const refs = {
+        form: item.querySelector(".inline-editor-form"),
+        titleLine1: item.querySelector(".editor-title-line1"),
+        titleLine2: item.querySelector(".editor-title-line2"),
+        titleSuggestions: item.querySelector(".editor-title-suggestions"),
+        subtitleTimeline: item.querySelector(".subtitle-timeline") || document.createElement("div"),
+        subtitleCueList: item.querySelector(".subtitle-cue-list") || document.createElement("div"),
+        subtitleInlineList: item.querySelector(".subtitle-inline-list"),
+        subtitleEditor: item.querySelector(".subtitle-editor-input") || document.createElement("textarea"),
+        subtitleMeta: item.querySelector(".subtitle-editor-meta") || document.createElement("div"),
+        subtitleTime: item.querySelector(".subtitle-editor-time") || document.createElement("div"),
+        layout: item.querySelector(".editor-layout"),
+        zoomScale: item.querySelector(".editor-zoom-scale"),
+        zoomScaleRow: item.querySelector(".editor-zoom-scale-row"),
+        fontSize: item.querySelector(".editor-font-size"),
+        panelHeight: item.querySelector(".editor-panel-height"),
+        primaryColor: item.querySelector(".editor-primary-color"),
+        accentColor: item.querySelector(".editor-accent-color"),
+        cropX: item.querySelector(".editor-crop-x"),
+        cropY: item.querySelector(".editor-crop-y"),
+        withSubtitle: item.querySelector(".editor-with-subtitle"),
+        trimStartInput: item.querySelector(".editor-trim-start-input"),
+        trimEndInput: item.querySelector(".editor-trim-end-input"),
+        trimAnchorStartButton: item.querySelector(".trim-anchor-start-button"),
+        trimAnchorEndButton: item.querySelector(".trim-anchor-end-button"),
+        trimResetButton: item.querySelector(".trim-reset-button"),
+        trimNudgeButtons: item.querySelectorAll(".trim-nudge-button"),
+        positionReadout: item.querySelector(".editor-position-readout"),
+        sizeReadout: item.querySelector(".editor-size-readout"),
+        trimReadout: item.querySelector(".editor-trim-readout"),
+        previewStage: item.querySelector(".preview-stage"),
+        previewVideo: item.querySelector(".preview-video"),
+        previewSubtitleBox: item.querySelector(".preview-subtitle-box"),
+        previewSubtitleText: item.querySelector(".preview-subtitle-text"),
+        previewTitleBox: item.querySelector(".preview-title-box"),
+        previewTitleText: item.querySelector(".preview-title-text"),
+        previewResizeHandle: item.querySelector(".preview-resize-handle"),
+        trimTrack: item.querySelector(".trim-visual-track"),
+        trimMaskBefore: item.querySelector(".trim-visual-mask-before"),
+        trimMaskAfter: item.querySelector(".trim-visual-mask-after"),
+        trimSelection: item.querySelector(".trim-visual-selection"),
+        trimStartHandle: item.querySelector(".trim-visual-handle-start"),
+        trimEndHandle: item.querySelector(".trim-visual-handle-end"),
+        trimWindowStart: item.querySelector(".trim-window-start"),
+        trimWindowEnd: item.querySelector(".trim-window-end"),
+        titleCenterButton: item.querySelector(".title-center-button"),
+        stateLabel: item.querySelector(".output-state"),
+        previewHelp: item.querySelector(".preview-help"),
+        rawLink: item.querySelector(".raw-link"),
+        currentLink: item.querySelector(".current-link"),
+        downloadLink: item.querySelector(".download-link"),
+        submitButton: item.querySelector(".editor-submit-button"),
+      };
+
+      [
+        refs.titleLine1,
+        refs.titleLine2,
+        refs.layout,
+        refs.zoomScale,
+        refs.fontSize,
+        refs.panelHeight,
+        refs.primaryColor,
+        refs.accentColor,
+        refs.withSubtitle,
+      ].forEach((field) => field.addEventListener("input", () => updateEditorStateFromControls(state, refs)));
+
+      refs.trimStartInput.addEventListener("change", () => applyTrimInputs(state, refs, { seekTarget: "start" }));
+      refs.trimEndInput.addEventListener("change", () => applyTrimInputs(state, refs, { seekTarget: "end" }));
+      refs.trimAnchorStartButton.addEventListener("click", () => setTrimBoundaryFromCurrent(state, refs, "start"));
+      refs.trimAnchorEndButton.addEventListener("click", () => setTrimBoundaryFromCurrent(state, refs, "end"));
+      refs.trimResetButton.addEventListener("click", () => resetTrimRange(state, refs));
+      refs.trimNudgeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const boundary = button.dataset.boundary;
+          const deltaSec = Number(button.dataset.delta || "0");
+          if ((boundary === "start" || boundary === "end") && Number.isFinite(deltaSec)) {
+            nudgeTrimBoundary(state, refs, boundary, deltaSec);
+          }
+        });
+      });
+      refs.titleCenterButton.addEventListener("click", () => centerTitleHorizontally(state, refs));
+
+      refs.subtitleEditor.addEventListener("input", () => {
+        const index = state.selectedSubtitleCueIndex;
+        if (index < 0 || index >= state.subtitleCues.length) {
+          return;
+        }
+        state.subtitleCues[index].text = refs.subtitleEditor.value;
+        state.dirty = true;
+        renderSubtitleTimeline(state, refs);
+        renderSubtitleCueList(state, refs);
+      });
+
+      refs.subtitleTimeline.addEventListener("click", (event) => {
+        if (event.target !== refs.subtitleTimeline) {
+          return;
+        }
+        const rect = refs.subtitleTimeline.getBoundingClientRect();
+        const ratio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+        const targetSec = ratio * state.editorClipDurationSec;
+        refs.previewVideo.pause();
+        seekPreview(refs.previewVideo, targetSec);
+      });
+
+      refs.previewTitleBox.addEventListener("pointerdown", (event) => {
+        if (event.target === refs.previewResizeHandle) {
+          return;
+        }
+        startInteraction(event, "drag", state, refs);
+      });
+
+      refs.previewResizeHandle.addEventListener("pointerdown", (event) => {
+        startInteraction(event, "resize", state, refs);
+      });
+
+      refs.trimStartHandle.addEventListener("pointerdown", (event) => {
+        startInteraction(event, "trim-start", state, refs);
+      });
+
+      refs.trimEndHandle.addEventListener("pointerdown", (event) => {
+        startInteraction(event, "trim-end", state, refs);
+      });
+
+      refs.previewVideo.addEventListener("loadedmetadata", () => {
+        const pendingTime = Number(refs.previewVideo.dataset.pendingTime || state.trimStartSec);
+        seekPreview(refs.previewVideo, pendingTime);
+        renderPreviewSubtitle(state, refs);
+      });
+
+      refs.previewVideo.addEventListener("play", () => {
+        const trimStart = Number(refs.previewVideo.dataset.trimStart || "0");
+        const trimEnd = Number(refs.previewVideo.dataset.trimEnd || String(refs.previewVideo.duration || 0));
+        if (refs.previewVideo.currentTime < trimStart || refs.previewVideo.currentTime >= trimEnd) {
+          seekPreview(refs.previewVideo, trimStart);
+        }
+        renderPreviewSubtitle(state, refs);
+      });
+
+      refs.previewVideo.addEventListener("timeupdate", () => {
+        const trimStart = Number(refs.previewVideo.dataset.trimStart || "0");
+        const trimEnd = Number(refs.previewVideo.dataset.trimEnd || String(refs.previewVideo.duration || 0));
+        if (refs.previewVideo.currentTime >= trimEnd) {
+          refs.previewVideo.pause();
+          seekPreview(refs.previewVideo, trimStart);
+        }
+        renderPreviewSubtitle(state, refs);
+      });
+
+      refs.previewVideo.addEventListener("seeked", () => renderPreviewSubtitle(state, refs));
+      refs.previewVideo.addEventListener("pause", () => renderPreviewSubtitle(state, refs));
+
+      refs.form.addEventListener("submit", (event) => submitRerender(event, state));
+
+      syncEditorControls(state, refs);
+      return item;
+    }
+
+    function renderOutputs(items, artifacts = []) {
+      outputsEl.innerHTML = "";
+      if ((!items || items.length === 0) && (!artifacts || artifacts.length === 0)) {
+        outputsEl.innerHTML = '<p class="muted">No clips generated yet.</p>';
+        return;
+      }
+      if (!artifacts || artifacts.length === 0) {
+        items.forEach((src) => {
+          const item = document.createElement("article");
+          item.className = "output-item";
+          item.innerHTML = `<video controls preload="metadata" src="${src}"></video>`;
+          outputsEl.appendChild(item);
+        });
+        return;
+      }
+      artifacts.forEach((artifact) => {
+        outputsEl.appendChild(createEditorItem(ensureEditorState(artifact)));
+      });
+    }
+
+    function buildArtifactsSignature(artifacts) {
+      return JSON.stringify((artifacts || []).map((artifact) => ({
+        artifact_id: artifact.artifact_id,
+        src: artifact.src,
+        preview_src: artifact.preview_src,
+        render_state: artifact.render_state,
+        trim_start_sec: artifact.trim_start_sec,
+        trim_end_sec: artifact.trim_end_sec,
+        has_subtitle: artifact.has_subtitle,
+        with_subtitle: artifact.with_subtitle,
+      })));
+    }
+
+    function buildOutputsSignature(outputs) {
+      return JSON.stringify(outputs || []);
+    }
+
+    function startInteraction(event, mode, state, refs, extra = {}) {
+      event.preventDefault();
+      interactionState = {
+        mode,
+        state,
+        refs,
+        startX: event.clientX,
+        startY: event.clientY,
+        initialX: state.titleBoxX,
+        initialY: state.titleBoxY,
+        initialWidth: state.titleBoxWidth,
+        initialHeight: state.titleBoxHeight,
+        initialTrimStart: state.trimStartSec,
+        initialTrimEnd: state.trimEndSec,
+        scale: stageScale(refs.previewStage),
+        trimTrackWidth: refs.trimTrack.clientWidth,
+        ...extra,
+      };
+    }
+
+    async function submitRerender(event, state) {
+      event.preventDefault();
+      if (!currentJobId) {
+        return;
+      }
+      const submitButton = event.currentTarget.querySelector(".editor-submit-button");
+      const payload = {
+        artifact_id: state.artifactId,
+        title: state.title,
+        layout: state.layout,
+        title_font_size: state.titleFontSize,
+        title_panel_height: state.titlePanelHeight,
+        title_text_align: state.titleTextAlign,
+        title_vertical_align: state.titleVerticalAlign,
+        title_box_x: state.titleBoxX,
+        title_box_y: state.titleBoxY,
+        title_box_width: state.titleBoxWidth,
+        title_box_height: state.titleBoxHeight,
+        title_primary_color: state.titlePrimaryColor,
+        title_accent_color: state.titleAccentColor,
+        title_background_color: state.titleBackgroundColor,
+        title_background_opacity: state.titleBackgroundOpacity,
+        zoom_scale: state.zoomScale,
+        crop_x_pct: state.cropXPct,
+        crop_y_pct: state.cropYPct,
+        trim_start_sec: state.trimStartSec,
+        trim_end_sec: state.trimEndSec,
+        with_subtitle: state.withSubtitle,
+        subtitle_cues: state.subtitleCues.map((cue) => ({
+          start_sec: cue.startSec,
+          end_sec: cue.endSec,
+          text: cue.text,
+        })),
+      };
+
+      renderingArtifacts.add(state.artifactId);
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "최종 영상 만드는 중...";
+      }
+      statusEl.textContent = "rerendering";
+      messageEl.textContent = `${state.artifactId} 다시 렌더 중...`;
+      logsEl.textContent += `\nRe-render requested for ${state.artifactId}...`;
+
+      try {
+        const res = await fetch(`/api/jobs/${currentJobId}/rerender`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to rerender clip");
+        }
+        state.dirty = false;
+        if (pollTimer) {
+          clearInterval(pollTimer);
+        }
+        pollTimer = setInterval(() => pollJob(currentJobId), 2000);
+        await pollJob(currentJobId);
+        renderingArtifacts.delete(state.artifactId);
+        renderOutputs(currentArtifacts.map((artifact) => artifact.src), currentArtifacts);
+      } catch (error) {
+        renderingArtifacts.delete(state.artifactId);
+        statusEl.textContent = "error";
+        messageEl.textContent = error.message;
+        logsEl.textContent += `\n${error.message}`;
+        renderOutputs(currentArtifacts.map((artifact) => artifact.src), currentArtifacts);
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = "최종 영상 만들기";
+        }
+      }
+    }
+
+    async function pollJob(jobId) {
+      try {
+        const res = await fetch(`/api/jobs/${jobId}`);
+        if (!res.ok) {
+          throw new Error(`Job lookup failed (${res.status})`);
+        }
+        const data = await res.json();
+        currentJobId = data.job_id;
+        currentJobMode = data.mode || null;
+        statusEl.textContent = data.status;
+        messageEl.textContent = data.message || "";
+        logsEl.textContent = (data.logs || []).join("\n");
+        currentArtifacts = data.artifacts || [];
+        const nextArtifactsSignature = buildArtifactsSignature(currentArtifacts);
+        const nextOutputsSignature = buildOutputsSignature(data.outputs || []);
+        if (
+          nextArtifactsSignature !== currentArtifactsSignature ||
+          nextOutputsSignature !== currentOutputsSignature
+        ) {
+          currentArtifactsSignature = nextArtifactsSignature;
+          currentOutputsSignature = nextOutputsSignature;
+          renderOutputs(data.outputs || [], currentArtifacts);
+        }
+        syncStopButton(data.status);
+
+        if (data.status === "done" || data.status === "failed" || data.status === "stopped") {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      } catch (error) {
+        statusEl.textContent = "error";
+        messageEl.textContent = error.message;
+        syncStopButton("error");
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = new FormData(form);
+      statusEl.textContent = "submitting";
+      messageEl.textContent = "Submitting job...";
+      logsEl.textContent = "Submitting job...";
+      renderOutputs([]);
+
+      try {
+        const res = await fetch("/api/jobs", { method: "POST", body });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to create job");
+        }
+
+        currentJobId = data.job_id;
+        currentJobMode = data.mode || null;
+        currentArtifacts = [];
+        editorStates.clear();
+        jobIdEl.textContent = data.job_id;
+        statusEl.textContent = data.status;
+        messageEl.textContent = "Job accepted.";
+        logsEl.textContent = "Job accepted.";
+        syncStopButton(data.status);
+
+        if (pollTimer) {
+          clearInterval(pollTimer);
+        }
+        pollTimer = setInterval(() => pollJob(data.job_id), 2000);
+        await pollJob(data.job_id);
+      } catch (error) {
+        statusEl.textContent = "error";
+        messageEl.textContent = error.message;
+        logsEl.textContent = error.message;
+        syncStopButton("error");
+      }
+    });
+
+    stopJobButton.addEventListener("click", async () => {
+      if (!currentJobId || currentJobMode !== "live" || stopJobButton.disabled) {
+        return;
+      }
+      stopJobButton.disabled = true;
+      stopJobButton.textContent = "중지 처리 중...";
+      try {
+        const res = await fetch(`/api/jobs/${currentJobId}/stop`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to stop live job");
+        }
+        statusEl.textContent = data.status;
+        messageEl.textContent = data.message || "";
+        logsEl.textContent = (data.logs || []).join("\n");
+        syncStopButton(data.status);
+      } catch (error) {
+        messageEl.textContent = error.message;
+        syncStopButton("running");
+      }
+    });
+
+    window.addEventListener("pointermove", (event) => {
+      if (!interactionState) {
+        return;
+      }
+      const dx = (event.clientX - interactionState.startX) / interactionState.scale;
+      const dy = (event.clientY - interactionState.startY) / interactionState.scale;
+      const { state, refs } = interactionState;
+
+      if (interactionState.mode === "drag") {
+        state.titleBoxX = Math.round(
+          clamp(interactionState.initialX + dx, 0, CANVAS_WIDTH - state.titleBoxWidth),
+        );
+        state.titleBoxY = Math.round(
+          clamp(interactionState.initialY + dy, 0, CANVAS_HEIGHT - state.titleBoxHeight),
+        );
+      } else if (interactionState.mode === "resize") {
+        state.titleBoxWidth = Math.round(
+          clamp(interactionState.initialWidth + dx, 120, CANVAS_WIDTH - state.titleBoxX),
+        );
+        state.titleBoxHeight = Math.round(
+          clamp(interactionState.initialHeight + dy, 80, CANVAS_HEIGHT - state.titleBoxY),
+        );
+      } else if (interactionState.mode === "trim-start") {
+        const deltaSec = ((event.clientX - interactionState.startX) / interactionState.trimTrackWidth) * state.editorClipDurationSec;
+        state.trimStartSec = Math.round(clamp(interactionState.initialTrimStart + deltaSec, 0, state.trimEndSec - 10) * 10) / 10;
+        refs.previewVideo.pause();
+        seekPreview(refs.previewVideo, state.trimStartSec);
+      } else if (interactionState.mode === "trim-end") {
+        const deltaSec = ((event.clientX - interactionState.startX) / interactionState.trimTrackWidth) * state.editorClipDurationSec;
+        state.trimEndSec = Math.round(clamp(interactionState.initialTrimEnd + deltaSec, state.trimStartSec + 10, state.editorClipDurationSec) * 10) / 10;
+        refs.previewVideo.pause();
+        seekPreview(refs.previewVideo, state.trimEndSec);
+      } else if (interactionState.mode === "subtitle-move") {
+        const cue = state.subtitleCues[interactionState.subtitleCueIndex];
+        if (cue) {
+          const deltaSec = ((event.clientX - interactionState.startX) / interactionState.subtitleTrackWidth) * state.editorClipDurationSec;
+          const duration = interactionState.initialCueEnd - interactionState.initialCueStart;
+          cue.startSec = Math.round(clamp(interactionState.initialCueStart + deltaSec, 0, state.editorClipDurationSec - duration) * 100) / 100;
+          cue.endSec = Math.round((cue.startSec + duration) * 100) / 100;
+          const block = refs.subtitleTimeline.querySelectorAll('.subtitle-cue-block')[interactionState.subtitleCueIndex];
+          if (block) {
+            block.style.left = `${cuePercent(state, cue.startSec)}%`;
+          }
+          refs.previewVideo.pause();
+          seekPreview(refs.previewVideo, cue.startSec);
+        }
+      } else if (interactionState.mode === "subtitle-start") {
+        const cue = state.subtitleCues[interactionState.subtitleCueIndex];
+        if (cue) {
+          const deltaSec = ((event.clientX - interactionState.startX) / interactionState.subtitleTrackWidth) * state.editorClipDurationSec;
+          cue.startSec = Math.round(clamp(interactionState.initialCueStart + deltaSec, 0, interactionState.initialCueEnd - 0.2) * 100) / 100;
+          const block = refs.subtitleTimeline.querySelectorAll('.subtitle-cue-block')[interactionState.subtitleCueIndex];
+          if (block) {
+            block.style.left = `${cuePercent(state, cue.startSec)}%`;
+            block.style.width = `${Math.max(6, cuePercent(state, cue.endSec - cue.startSec))}%`;
+          }
+          refs.previewVideo.pause();
+          seekPreview(refs.previewVideo, cue.startSec);
+        }
+      } else if (interactionState.mode === "subtitle-end") {
+        const cue = state.subtitleCues[interactionState.subtitleCueIndex];
+        if (cue) {
+          const deltaSec = ((event.clientX - interactionState.startX) / interactionState.subtitleTrackWidth) * state.editorClipDurationSec;
+          cue.endSec = Math.round(clamp(interactionState.initialCueEnd + deltaSec, interactionState.initialCueStart + 0.2, state.editorClipDurationSec) * 100) / 100;
+          const block = refs.subtitleTimeline.querySelectorAll('.subtitle-cue-block')[interactionState.subtitleCueIndex];
+          if (block) {
+            block.style.width = `${Math.max(6, cuePercent(state, cue.endSec - cue.startSec))}%`;
+          }
+          refs.previewVideo.pause();
+          seekPreview(refs.previewVideo, cue.startSec);
+        }
+      }
+      state.dirty = true;
+      // Don't call syncEditorControls here as it completely redraws the subtitle DOM while dragging.
+      if (!interactionState.mode.startsWith("subtitle-")) {
+        syncEditorControls(state, refs);
+      } else {
+        refs.submitButton.textContent = "저장 안 된 변경 (최종 렌더 필요)";
+        refs.stateLabel.textContent = "저장 안 된 변경이 있습니다. 지금 미리보기는 편집 원본 기준입니다.";
+        const cue = state.subtitleCues[interactionState.subtitleCueIndex];
+        refs.subtitleTime.textContent = `${displayCueTime(state, cue, "start")} - ${displayCueTime(state, cue, "end")}`;
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (interactionState && interactionState.mode.startsWith("subtitle-")) {
+        const refs = interactionState.refs;
+        const state = interactionState.state;
+        syncEditorControls(state, refs);
+      }
+      interactionState = null;
+    });
+
+    for (const tab of modeTabs) {
+      tab.addEventListener("click", () => {
+        modeInput.value = tab.dataset.modeTarget;
+        syncModeFields();
+      });
+    }
+
+    subtitleToggle?.addEventListener("change", () => {
+      syncTranscriptionFields();
+    });
+
+    window.addEventListener("resize", () => renderOutputs(currentArtifacts.map((artifact) => artifact.src), currentArtifacts));
+    syncModeFields();
+  </script>
+</body>
+
+</html>

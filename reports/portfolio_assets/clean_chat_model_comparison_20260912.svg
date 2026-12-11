@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="title desc">
+  <title id="title">CleanChat 기존 1:1 모델과 신규 15:1 모델 비교</title>
+  <desc id="desc">2026년 9월 12일 미래 홀드아웃 29,447건에서 제재 정밀도, 재현율, F1을 비교한 막대그래프</desc>
+  <rect width="1200" height="700" rx="28" fill="#F8FAFC"/>
+  <text x="70" y="68" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="34" font-weight="700" fill="#0F172A">미래 시점 홀드아웃에서 검출 성능 비교</text>
+  <text x="70" y="105" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="19" fill="#475569">동일한 2026.09.12 데이터 29,447건 · validation에서 정한 임계값 고정</text>
+
+  <rect x="830" y="48" width="22" height="22" rx="4" fill="#94A3B8"/>
+  <text x="862" y="66" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="18" fill="#334155">기존 1:1</text>
+  <rect x="1000" y="48" width="22" height="22" rx="4" fill="#2563EB"/>
+  <text x="1032" y="66" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="18" fill="#334155">신규 15:1</text>
+
+  <g font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="16" fill="#64748B">
+    <line x1="130" y1="150" x2="1130" y2="150" stroke="#CBD5E1" stroke-width="1"/>
+    <line x1="130" y1="255" x2="1130" y2="255" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="130" y1="360" x2="1130" y2="360" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="130" y1="465" x2="1130" y2="465" stroke="#E2E8F0" stroke-width="1"/>
+    <line x1="130" y1="570" x2="1130" y2="570" stroke="#94A3B8" stroke-width="2"/>
+    <text x="82" y="156">100%</text>
+    <text x="91" y="261">75%</text>
+    <text x="91" y="366">50%</text>
+    <text x="91" y="471">25%</text>
+    <text x="105" y="576">0</text>
+  </g>
+
+  <g>
+    <rect x="250" y="356" width="82" height="214" rx="8" fill="#94A3B8"/>
+    <rect x="344" y="251" width="82" height="319" rx="8" fill="#2563EB"/>
+    <text x="291" y="340" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="20" font-weight="700" fill="#475569">50.98%</text>
+    <text x="385" y="235" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="20" font-weight="700" fill="#1D4ED8">75.93%</text>
+    <text x="338" y="610" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="22" font-weight="600" fill="#0F172A">제재 Precision</text>
+
+    <rect x="550" y="466" width="82" height="104" rx="8" fill="#94A3B8"/>
+    <rect x="644" y="204" width="82" height="366" rx="8" fill="#2563EB"/>
+    <text x="591" y="450" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="20" font-weight="700" fill="#475569">24.70%</text>
+    <text x="685" y="188" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="20" font-weight="700" fill="#1D4ED8">87.21%</text>
+    <text x="638" y="610" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="22" font-weight="600" fill="#0F172A">제재 Recall</text>
+
+    <rect x="850" y="430" width="82" height="140" rx="8" fill="#94A3B8"/>
+    <rect x="944" y="229" width="82" height="341" rx="8" fill="#2563EB"/>
+    <text x="891" y="414" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="20" font-weight="700" fill="#475569">33.28%</text>
+    <text x="985" y="213" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="20" font-weight="700" fill="#1D4ED8">81.18%</text>
+    <text x="938" y="610" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="22" font-weight="600" fill="#0F172A">제재 F1</text>
+  </g>
+
+  <rect x="70" y="642" width="1060" height="38" rx="10" fill="#EFF6FF"/>
+  <text x="600" y="667" text-anchor="middle" font-family="Pretendard, Apple SD Gothic Neo, sans-serif" font-size="17" fill="#1E40AF">정상 오탐률 1.06% → 1.23% · 자동 정책 라벨 기반 예비 결과이며 최종 수치는 수동 gold set으로 확정</text>
+</svg>

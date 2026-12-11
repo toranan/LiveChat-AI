@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chat-cut"
+version = "0.1.0"
+description = "Chat velocity based short-form highlight pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "websockets>=12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+]
+web = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+  "jinja2>=3.1.4",
+  "python-multipart>=0.0.9",
+]
+youtube = [
+  "yt-dlp>=2024.8.6",
+]
+whisperx = [
+  "whisperx>=3.3.0",
+]
+moderation = [
+  "scikit-learn>=1.4.0",
+  "google-genai>=1.0.0",
+]
+transformer-moderation = [
+  "torch>=2.2.0",
+  "transformers>=4.51.0,<6.0.0",
+  "safetensors>=0.5.0",
+]
+
+[project.scripts]
+chat-cut = "chat_cut.cli:main"
+chat-cut-web = "chat_cut.webapp:main"
+chat-mod-web = "chat_cut.mod_webapp:main"
+
+[tool.setuptools]
+packages = ["chat_cut"]

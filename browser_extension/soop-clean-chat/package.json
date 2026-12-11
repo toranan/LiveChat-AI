@@ -1,0 +1,20 @@
+{
+  "name": "soop-clean-chat",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check-build.mjs",
+    "package": "npm run build && npm run check && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  },
+  "overrides": {
+    "sharp": "0.35.0"
+  }
+}

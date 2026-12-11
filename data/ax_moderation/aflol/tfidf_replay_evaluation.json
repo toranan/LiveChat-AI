@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "created_at": "2026-08-25T12:06:53.754162+00:00",
+  "model": "char_wb TF-IDF + balanced logistic regression",
+  "training_seconds": 2.0345138749999023,
+  "accuracy": {
+    "macro_f1": 0.5593798006987779,
+    "weighted_f1": 0.9352167090765413,
+    "confusion_matrix": [
+      [
+        1431,
+        0,
+        76
+      ],
+      [
+        3,
+        3,
+        5
+      ],
+      [
+        31,
+        1,
+        26
+      ]
+    ],
+    "per_class": {
+      "allow": {
+        "precision": 0.9767918088737202,
+        "recall": 0.9495686794956868,
+        "f1-score": 0.9629878869448183
+      },
+      "caution": {
+        "precision": 0.75,
+        "recall": 0.2727272727272727,
+        "f1-score": 0.4
+      },
+      "block": {
+        "precision": 0.24299065420560748,
+        "recall": 0.4482758620689655,
+        "f1-score": 0.3151515151515151
+      }
+    },
+    "n": 1576,
+    "general_mode": {
+      "precision": 0.24299065420560748,
+      "recall": 0.4482758620689655,
+      "f1": 0.3151515151515151,
+      "false_positive_rate": 0.0533596837944664
+    },
+    "clean_mode": {
+      "precision": 0.3153153153153153,
+      "recall": 0.5072463768115942,
+      "f1": 0.3888888888888889,
+      "false_positive_rate": 0.050431320504313204
+    },
+    "messages_per_second": 11146.934154226956,
+    "batch_latency_ms": {
+      "p50": 2.805374999297783,
+      "p95": 3.417457999603357,
+      "p99": 3.491375000521657
+    }
+  },
+  "live_replay": {
+    "total_collected_messages": 70404,
+    "peak_messages_in_one_second": 64,
+    "window_seconds": 60,
+    "window_messages": 1035,
+    "microbatch_ms": 100,
+    "microbatches": 176,
+    "max_microbatch_size": 21,
+    "processing_messages_per_second": 7128.676046418539,
+    "latency_ms": {
+      "p50": 0.7662499992875382,
+      "p95": 1.3558749997173436,
+      "p99": 1.6347919990948867
+    },
+    "simulated_queue_delay_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "max": 0
+    }
+  }
+}

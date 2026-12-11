@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>CleanChat — Actual Test Evaluation</title>
+    <link rel="stylesheet" href="eval.css" />
+  </head>
+  <body data-eval-complete="false">
+    <aside class="sidebar">
+      <div class="brand"><span>C</span><p><strong>CleanChat</strong><small>MODEL EVALUATION</small></p></div>
+      <div class="actual-badge"><i></i> ACTUAL TEST RUN</div>
+      <nav>
+        <button type="button" data-active="true"><span>◫</span>Evaluation</button>
+        <button type="button"><span>⌁</span>Dataset</button>
+        <button type="button"><span>△</span>Error Audit</button>
+      </nav>
+      <section class="run-spec">
+        <p><small>MODEL</small><strong data-model-run>20260912T112334Z</strong></p>
+        <p><small>CHECKPOINT</small><strong>KcELECTRA-base-v2022</strong></p>
+        <p><small>TEST SPLIT</small><strong>Group-separated</strong></p>
+        <p><small>THRESHOLD</small><strong data-threshold>0.17</strong></p>
+        <p><small>BATCH / DEVICE</small><strong><span data-batch-size>64</span> / <span data-device>CPU</span></strong></p>
+      </section>
+      <div class="privacy-note"><span>⌾</span><p><strong>Account IDs removed</strong><small>공개 영상에는 채팅 원문과 판정만 표시</small></p></div>
+      <footer><span>Dataset fingerprint</span><code data-fingerprint>6abf2f16…</code></footer>
+    </aside>
+
+    <main>
+      <header class="page-header">
+        <div><span class="eyebrow">HELD-OUT EVALUATION</span><h1>고정 테스트셋 실제 추론</h1><p>학습에 포함되지 않은 정규화 문구 그룹을 모델이 64개씩 직접 판정합니다.</p></div>
+        <div class="run-status" data-run-status="idle"><i></i><span><small>STATUS</small><strong data-status-text>READY</strong></span></div>
+      </header>
+
+      <section class="dataset-bar">
+        <div class="dataset-path"><span>JSONL</span><p><small>FROZEN DATASET</small><strong data-dataset-path>data/kcelectra_direct_20260912/aflol/test.jsonl</strong></p></div>
+        <div class="dataset-count"><small>TOTAL</small><strong>11,904</strong></div>
+        <div class="dataset-count allow"><small>ALLOW</small><strong>11,160</strong></div>
+        <div class="dataset-count block"><small>BLOCK</small><strong>744</strong></div>
+        <button class="start-button" type="button" data-start><span>▶</span> 실제 평가 실행</button>
+      </section>
+
+      <section class="progress-panel">
+        <div class="progress-copy"><p><span data-phase>실행 대기</span><strong><b data-processed>0</b> / <span data-total>11,904</span></strong></p><p class="runtime"><span><small>ELAPSED</small><b data-elapsed>00:00.0</b></span><span><small>THROUGHPUT</small><b><i data-throughput>0.0</i> msg/s</b></span></p></div>
+        <div class="progress-track"><i data-progress></i><em data-progress-head></em></div>
+        <div class="progress-ticks"><span>0</span><span>2,976</span><span>5,952</span><span>8,928</span><span>11,904</span></div>
+      </section>
+
+      <section class="metric-grid">
+        <article><span class="metric-icon blue">M</span><p><small>MACRO-F1</small><strong data-macro-f1>—</strong><em>두 클래스 균형</em></p></article>
+        <article><span class="metric-icon green">P</span><p><small>BLOCK PRECISION</small><strong data-precision>—</strong><em>숨긴 채팅의 정확도</em></p></article>
+        <article><span class="metric-icon violet">R</span><p><small>BLOCK RECALL</small><strong data-recall>—</strong><em>제재 채팅 검출률</em></p></article>
+        <article><span class="metric-icon amber">F</span><p><small>FALSE POSITIVE RATE</small><strong data-fpr>—</strong><em>정상 채팅 오탐률</em></p></article>
+      </section>
+
+      <section class="workspace">
+        <article class="decision-panel">
+          <header><div><span class="panel-kicker">BATCH INFERENCE STREAM</span><h2>실제 채팅 판정</h2></div><p><i></i> 사용자 ID 비공개</p></header>
+          <div class="decision-head"><span>#</span><span>테스트셋 채팅 원문</span><span>정답</span><span>P(block)</span><span>모델 판정</span><span>결과</span></div>
+          <div class="decision-list" data-decision-list>
+            <div class="empty-state"><span>▶</span><strong>실제 평가를 시작합니다</strong><small>모델을 로드한 뒤 테스트 문장이 여기에 표시됩니다.</small></div>
+          </div>
+        </article>
+
+        <aside class="analysis-column">
+          <article class="confusion-panel">
+            <header><div><span class="panel-kicker">CUMULATIVE</span><h2>혼동행렬</h2></div><small>정답 ↓ · 예측 →</small></header>
+            <div class="matrix-head"><span></span><span>ALLOW</span><span>BLOCK</span></div>
+            <div class="matrix-row"><strong>ALLOW</strong><div class="cell tn"><small>TN</small><b data-tn>0</b></div><div class="cell fp"><small>FP</small><b data-fp>0</b></div></div>
+            <div class="matrix-row"><strong>BLOCK</strong><div class="cell fn"><small>FN</small><b data-fn>0</b></div><div class="cell tp"><small>TP</small><b data-tp>0</b></div></div>
+          </article>
+
+          <article class="filtered-panel">
+            <header><div><span class="panel-kicker">PREDICTED BLOCK</span><h2>실제로 숨긴 채팅</h2></div><strong data-hidden-count>0</strong></header>
+            <div class="filtered-list" data-filtered-list><p class="filtered-empty">제재 판정이 도착하면 표시됩니다.</p></div>
+          </article>
+        </aside>
+      </section>
+
+      <section class="terminal">
+        <span class="terminal-dot red"></span><span class="terminal-dot yellow"></span><span class="terminal-dot green"></span>
+        <code data-terminal><i>$</i> clean-chat evaluate --split test --threshold 0.17 --batch-size 64</code>
+      </section>
+    </main>
+
+    <div class="complete-banner" data-complete aria-hidden="true">
+      <span>✓</span><div><small>TEST RUN COMPLETE</small><strong>11,904개 실제 문장 검증 완료</strong><p>TN 11,044 · FP 116 · FN 192 · TP 552</p></div><div class="complete-score"><small>BLOCK F1</small><b>78.19%</b></div>
+    </div>
+    <script src="eval.js"></script>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "created_at": "2026-08-31T09:40:48.706932+00:00",
+  "db_path": "/Users/anseung-won/AIStreamerShort/data/moderation.db",
+  "streamer_id": "aflol",
+  "labels": {
+    "allow": 0,
+    "caution": 1,
+    "block": 2
+  },
+  "seed": 42,
+  "validation_ratio": 0.15,
+  "test_ratio": 0.15,
+  "same_user_context_size": 0,
+  "global_context_size": 0,
+  "max_per_group_label": 2,
+  "counts": {
+    "train": {
+      "allow": 27802,
+      "caution": 122,
+      "block": 1335,
+      "total": 29259
+    },
+    "validation": {
+      "allow": 5920,
+      "caution": 24,
+      "block": 285,
+      "total": 6229
+    },
+    "test": {
+      "allow": 5944,
+      "caution": 24,
+      "block": 285,
+      "total": 6253
+    }
+  },
+  "source_stats": {
+    "raw_labeled_rows": 61618,
+    "kept_examples": 41741,
+    "dropped_duplicates": 19877,
+    "unique_groups": 38067,
+    "conflict_groups": 89
+  },
+  "fingerprint": "5349f37a1b3a25a5c76a0cf88b953bf8b1ad62bbce04deb85038742f8b94e78d",
+  "leakage_rule": "normalized current-message groups stay in one split"
+}

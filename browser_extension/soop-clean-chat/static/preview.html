@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>클린채팅 시청 화면 미리보기</title>
+    <link rel="stylesheet" href="content.css" />
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body>
+    <header class="preview-topbar">
+      <div class="preview-logo"><span>C</span><strong>클린 시청</strong></div>
+      <p>별도 방송 사이트가 아니라, 실제 SOOP 페이지의 채팅 칸만 아래처럼 바뀝니다.</p>
+      <span class="preview-local"><i></i>서버 연결 없음</span>
+    </header>
+
+    <main class="watch-layout">
+      <section class="video-column">
+        <div class="video-stage">
+          <span class="live-badge">LIVE</span>
+          <div class="stage-copy">
+            <span class="play-mark">▶</span>
+            <strong>SOOP 원본 영상</strong>
+            <small>영상·로그인·화질 선택은 기존 페이지 그대로 사용합니다.</small>
+          </div>
+          <div class="player-controls"><span>▶</span><span class="timeline"></span><span>LIVE</span><span>⚙</span><span>⛶</span></div>
+        </div>
+        <div class="broadcast-info">
+          <div class="avatar">L</div>
+          <div><h1>LCK 공식 생방송</h1><p>영상은 건드리지 않고 오른쪽 채팅만 AI가 정리합니다.</p></div>
+          <button type="button">팔로우</button>
+        </div>
+        <div class="explain-grid">
+          <article><strong>① 채팅 감지</strong><span>SOOP 화면에 새 채팅이 나타나는 즉시 읽습니다.</span></article>
+          <article><strong>② 내 PC에서 판정</strong><span>KcELECTRA가 0.90 기준으로 허용/제재를 판별합니다.</span></article>
+          <article><strong>③ 허용 채팅만 표시</strong><span>원문은 전송·저장하지 않고 깨끗한 채팅만 보여줍니다.</span></article>
+        </div>
+      </section>
+
+      <aside class="chat-column">
+        <div id="chat_area" class="preview-chat-container">
+          <ul class="mock-source-chat" data-preview-source aria-label="모의 SOOP 원본 채팅"></ul>
+        </div>
+      </aside>
+    </main>
+    <script src="preview.js"></script>
+  </body>
+</html>

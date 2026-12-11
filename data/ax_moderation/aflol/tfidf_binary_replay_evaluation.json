@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "created_at": "2026-08-25T13:25:58.854814+00:00",
+  "model": "char_wb TF-IDF + balanced logistic regression",
+  "output_type": "binary",
+  "training_seconds": 1.2521171669977775,
+  "block_threshold": 0.56,
+  "validation": {
+    "macro_f1": 0.6986031683888198,
+    "weighted_f1": 0.9560041197830743,
+    "confusion_matrix": [
+      [
+        1468,
+        35
+      ],
+      [
+        34,
+        25
+      ]
+    ],
+    "per_class": {
+      "allow": {
+        "precision": 0.9773635153129161,
+        "recall": 0.9767132401862941,
+        "f1-score": 0.9770382695507488
+      },
+      "block": {
+        "precision": 0.4166666666666667,
+        "recall": 0.423728813559322,
+        "f1-score": 0.42016806722689076
+      }
+    },
+    "n": 1562
+  },
+  "accuracy": {
+    "macro_f1": 0.656043956043956,
+    "weighted_f1": 0.9460169223747499,
+    "confusion_matrix": [
+      [
+        1449,
+        58
+      ],
+      [
+        34,
+        24
+      ]
+    ],
+    "per_class": {
+      "allow": {
+        "precision": 0.9770734996628456,
+        "recall": 0.9615129396151294,
+        "f1-score": 0.9692307692307692
+      },
+      "block": {
+        "precision": 0.2926829268292683,
+        "recall": 0.41379310344827586,
+        "f1-score": 0.34285714285714286
+      }
+    },
+    "n": 1565,
+    "general_mode": {
+      "precision": 0.2926829268292683,
+      "recall": 0.41379310344827586,
+      "f1": 0.34285714285714286,
+      "false_positive_rate": 0.038487060384870604
+    },
+    "messages_per_second": 12608.943487194314,
+    "batch_latency_ms": {
+      "p50": 2.485500001057517,
+      "p95": 3.021874999831198,
+      "p99": 3.2465829972352367
+    }
+  },
+  "live_replay": {
+    "total_collected_messages": 70404,
+    "peak_messages_in_one_second": 64,
+    "window_seconds": 60,
+    "window_messages": 1035,
+    "microbatch_ms": 100,
+    "microbatches": 176,
+    "max_microbatch_size": 21,
+    "processing_messages_per_second": 10945.248241180454,
+    "latency_ms": {
+      "p50": 0.4648750000342261,
+      "p95": 1.0916659994109068,
+      "p99": 1.3420420000329614
+    },
+    "simulated_queue_delay_ms": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "max": 0
+    }
+  }
+}

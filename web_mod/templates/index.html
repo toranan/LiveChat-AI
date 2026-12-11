@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChatMod</title>
+  <link rel="stylesheet" href="/mod-static/mod.css?v=4">
+</head>
+<body>
+
+<header>
+  <span class="logo">⚡ ChatMod</span>
+  <span class="spacer"></span>
+  <button class="btn-add" onclick="openAddModal()">+ 채널 추가</button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-title">채널</div>
+    <div id="channel-list">
+      {% for ch in channels %}
+      <a class="channel-item {% if selected and selected.streamer_id == ch.streamer_id %}active{% endif %}"
+         href="/channel/{{ ch.streamer_id }}">
+        <span class="channel-dot {% if ch.running %}on{% endif %}"></span>
+        <span class="channel-name">{{ ch.streamer_id }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <main class="main">
+    {% if selected %}
+
+    <!-- 탭 -->
+    <div class="tabs">
+      <button class="tab {% if tab=='settings' %}active{% endif %}" onclick="switchTab('settings')">설정</button>
+      <button class="tab {% if tab=='monitor' %}active{% endif %}" onclick="switchTab('monitor')">실시간 모니터링</button>
+      <button class="tab {% if tab=='cleanchat' %}active{% endif %}" onclick="switchTab('cleanchat')">클린 채팅</button>
+      <button class="tab {% if tab=='decisions' %}active{% endif %}" onclick="switchTab('decisions')">판단 내역</button>
+      <button class="tab {% if tab=='blacklist' %}active{% endif %}" onclick="switchTab('blacklist')">블랙리스트</button>
+      <button class="tab {% if tab=='modeltest' %}active{% endif %}" onclick="switchTab('modeltest')">모델 테스트</button>
+      <button class="tab {% if tab=='raw' %}active{% endif %}" onclick="switchTab('raw')">수집 데이터</button>
+      <button class="tab {% if tab=='labels' %}active{% endif %}" onclick="switchTab('labels')">학습 데이터</button>
+      <button class="tab {% if tab=='stats' %}active{% endif %}" onclick="switchTab('stats')">통계</button>
+    </div>
+
+    <!-- ── 설정 ── -->
+    <div id="tab-settings" class="tab-content {% if tab=='settings' %}active{% endif %}">
+      <div class="card">
+        <div class="card-title">채널 정보</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <span style="font-size:16px;font-weight:700;">{{ selected.streamer_id }}</span>
+          <span class="status-pill {% if selected.running %}pill-on{% else %}pill-off{% endif %}">
+            {% if selected.running %}● 모더레이션 중{% else %}○ 중지됨{% endif %}
+          </span>
+        </div>
+        <div class="btn-row">
+          {% if selected.running %}
+          <form method="post" action="/channel/{{ selected.streamer_id }}/stop">
+            <button type="submit" class="btn btn-stop">⏹ 중지</button>
+          </form>
+          {% else %}
+          <form method="post" action="/channel/{{ selected.streamer_id }}/start">
+            <button type="submit" class="btn btn-start">▶ 모더레이션 시작</button>
+          </form>
+          {% endif %}
+          <form method="post" action="/channel/{{ selected.streamer_id }}/delete"
+                onsubmit="return confirm('채널을 삭제할까요?')">
+            <button type="submit" class="btn btn-ghost">삭제</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">채팅 규칙</div>
+        <form method="post" action="/channel/{{ selected.streamer_id }}/rules">
+          <div class="form-group">
+            <label class="form-label">규칙 (자유 텍스트)</label>
+            <textarea class="form-textarea" name="rules_text"
+              placeholder="예) 정치 얘기 금지&#10;타 스트리머 비하 금지&#10;광고성 채팅 금지">{{ selected.rules_text }}</textarea>
+            <span class="form-hint">Claude API가 이 규칙을 기반으로 판단합니다</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">즉시 금지 단어 (줄바꿈으로 구분)</label>
+            <textarea class="form-textarea" name="banned_words" style="min-height:80px;"
+              placeholder="욕설1&#10;욕설2&#10;특정단어">{{ selected.banned_words_text }}</textarea>
+            <span class="form-hint">이 단어가 포함된 채팅은 API 없이 즉시 flag됩니다</span>
+          </div>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">필터 모드</div>
+        <div class="policy-grid">
+          <button type="button"
+                  class="policy-card {% if selected.moderation_mode == 'permissive' %}active{% endif %}"
+                  data-policy="permissive"
+                  onclick="savePolicy('{{ selected.streamer_id }}', 'permissive')">
+            <strong>일반 모드</strong>
+            <span>어느 정도의 비판·밈 허용</span>
+            <small>허용 + 주의 통과 · 제재만 필터</small>
+          </button>
+          <button type="button"
+                  class="policy-card clean {% if selected.moderation_mode == 'clean' %}active{% endif %}"
+                  data-policy="clean"
+                  onclick="savePolicy('{{ selected.streamer_id }}', 'clean')">
+            <strong>클린 모드</strong>
+            <span>선수 조롱과 공격을 강하게 제한</span>
+            <small>허용만 통과 · 주의부터 필터</small>
+          </button>
+        </div>
+        <span class="form-hint" id="policy-hint">현재 판단 임계값 {{ selected.threshold }}</span>
+      </div>
+    </div>
+
+    <!-- ── 모니터링 ── -->
+    <div id="tab-monitor" class="tab-content {% if tab=='monitor' %}active{% endif %}" style="height:calc(100vh - 105px);">
+      <!-- 실시간 통계 바 -->
+      <div class="stat-bar">
+        <div class="stat-bar-item">총 채팅 <span id="rt-total" class="stat-bar-val">0</span></div>
+        <div class="stat-bar-sep"></div>
+        <div class="stat-bar-item">FLAG <span id="rt-flag" class="stat-bar-val red">0</span></div>
+        <div class="stat-bar-sep"></div>
+        <div class="stat-bar-item">실제 강퇴 <span id="rt-ban" class="stat-bar-val red">0</span></div>
+        <div class="stat-bar-sep"></div>
+        <div class="stat-bar-item">API 사용 <span id="rt-api" class="stat-bar-val yellow">0</span></div>
+        <span style="flex:1"></span>
+        <span id="feed-status" style="font-size:11px;color:var(--text-dim);">대기 중...</span>
+        <label style="font-size:12px;color:var(--text-dim);display:flex;align-items:center;gap:5px;">
+          <input type="checkbox" id="auto-scroll" checked> 자동 스크롤
+        </label>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" onclick="clearFeed()">지우기</button>
+      </div>
+
+      <!-- 2분할: 전체 피드 + FLAG 알림 -->
+      <div style="display:flex;gap:12px;flex:1;min-height:0;">
+        <!-- 전체 채팅 피드 -->
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0;">
+          <div style="font-size:11px;font-weight:600;color:var(--text-dim);letter-spacing:.8px;">전체 채팅</div>
+          <div class="feed" id="chat-feed"></div>
+        </div>
+
+        <!-- FLAG 감지 패널 -->
+        <div style="width:340px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
+          <div style="font-size:11px;font-weight:600;color:var(--red);letter-spacing:.8px;">⚡ 위반 감지</div>
+          <div class="flag-panel" id="flag-panel">
+            <div class="flag-empty">감지된 위반 없음</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 클린 채팅 ── -->
+    <div id="tab-cleanchat" class="tab-content clean-chat-tab {% if tab=='cleanchat' %}active{% endif %}">
+      <div class="clean-replay-toolbar">
+        <div class="clean-replay-title">
+          <strong>실전 클린채팅 시뮬레이션</strong>
+          <span id="clean-replay-progress">0 / 10,471</span>
+        </div>
+        <span class="clean-toolbar-spacer"></span>
+        <label>소스
+          <select id="clean-source" class="clean-mode-select" onchange="restartCleanChat()">
+            <option value="replay" selected>8월 28일 실제 채팅</option>
+            <option value="live">현재 실시간 수집</option>
+          </select>
+        </label>
+        <label>재생
+          <select id="clean-speed" class="clean-mode-select" onchange="updateCleanReplaySpeed()">
+            <option value="1">1× 실제 속도</option>
+            <option value="5" selected>5×</option>
+            <option value="10">10×</option>
+            <option value="30">30×</option>
+          </select>
+        </label>
+        <label>필터
+          <select id="clean-threshold" class="clean-mode-select" onchange="restartCleanChat()">
+            <option value="0.98">일반 모드</option>
+            <option value="0.95">학습 임계값</option>
+            <option value="0.90" selected>0.90 테스트</option>
+            <option value="0.85">강력 클린</option>
+          </select>
+        </label>
+        <button id="clean-play-toggle" class="btn btn-primary clean-control-btn" onclick="toggleCleanChat()">일시정지</button>
+        <button class="btn btn-ghost clean-control-btn" onclick="restartCleanChat()">처음부터</button>
+      </div>
+      <div class="clean-chat-layout clean-chat-layout-dual">
+        <section class="clean-chat-window clean-source-window">
+          <div class="clean-chat-header">
+            <div>
+              <strong>원본 채팅</strong>
+              <span class="clean-live-dot raw"></span>
+              <span>필터 적용 전</span>
+            </div>
+          </div>
+          <div class="clean-chat-feed" id="clean-source-feed">
+            <div class="clean-chat-placeholder">재생을 준비하는 중...</div>
+          </div>
+          <div class="clean-chat-footer">
+            <span>방송에서 실제 수집된 채팅</span>
+            <span>빨간 행은 모델이 숨긴 채팅</span>
+          </div>
+        </section>
+
+        <section class="clean-chat-window">
+          <div class="clean-chat-header">
+            <div>
+              <strong>클린 채팅</strong>
+              <span class="clean-live-dot"></span>
+              <span id="clean-status">연결 준비</span>
+            </div>
+          </div>
+          <div class="clean-chat-feed" id="clean-chat-feed">
+            <div class="clean-chat-placeholder">새 채팅을 기다리는 중...</div>
+          </div>
+          <div class="clean-chat-footer">
+            <span>KcELECTRA가 통과시킨 채팅만 표시됩니다</span>
+            <label><input type="checkbox" id="clean-auto-scroll" checked> 자동 스크롤</label>
+          </div>
+        </section>
+
+        <aside class="clean-chat-side">
+          <div class="clean-side-title">실시간 필터 상태</div>
+          <div class="clean-metric-grid">
+            <div class="clean-metric"><span>받은 채팅</span><strong id="clean-total">0</strong></div>
+            <div class="clean-metric safe"><span>표시</span><strong id="clean-shown">0</strong></div>
+            <div class="clean-metric blocked"><span>숨김</span><strong id="clean-hidden">0</strong></div>
+            <div class="clean-metric"><span>평균 모델 처리</span><strong><b id="clean-latency">0</b>ms</strong></div>
+            <div class="clean-metric"><span>실측 처리량</span><strong><b id="clean-throughput">0</b>/s</strong></div>
+            <div class="clean-metric"><span>숨김 비율</span><strong><b id="clean-hidden-rate">0</b>%</strong></div>
+          </div>
+          <div class="clean-speed-note">
+            <strong>이번 모델 실제 전수 추론</strong>
+            <span>10,471개 · 28.65초 · 365.43개/초</span>
+            <span>수동 확정 라벨은 변경하지 않는 체험 모드</span>
+          </div>
+          <div class="clean-side-title clean-hidden-title">방금 숨긴 채팅</div>
+          <div class="clean-hidden-feed" id="clean-hidden-feed">
+            <div class="clean-hidden-empty">숨긴 채팅 없음</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ── 판단 내역 ── -->
+    <div id="tab-decisions" class="tab-content {% if tab=='decisions' %}active{% endif %}">
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);">
+          <span class="card-title" style="margin:0;">모델 판단 vs 실제 결과</span>
+          <span style="flex:1"></span>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;"
+                  onclick="loadDecisions()">새로고침</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="decisions-table">
+            <thead>
+              <tr>
+                <th>시간</th>
+                <th>채팅 내용</th>
+                <th>유저</th>
+                <th>모델 판단</th>
+                <th>점수</th>
+                <th>티어</th>
+                <th>실제 결과</th>
+                <th>정답</th>
+              </tr>
+            </thead>
+            <tbody id="decisions-body">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:24px;">로딩 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 블랙리스트 ── -->
+    <div id="tab-blacklist" class="tab-content {% if tab=='blacklist' %}active{% endif %}">
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+
+        <!-- 강퇴 목록 -->
+        <div class="card" style="flex:1;min-width:300px;padding:0;overflow:hidden;">
+          <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);">
+            <span class="card-title" style="margin:0;color:var(--red);">🚫 강퇴 목록</span>
+            <span style="flex:1"></span>
+            <span id="kick-count" style="font-size:12px;color:var(--text-dim);"></span>
+          </div>
+          <div style="overflow-y:auto;max-height:500px;">
+            <table class="data-table" id="kick-table">
+              <thead><tr><th>유저</th><th>채팅 내용</th><th>시간</th></tr></thead>
+              <tbody id="kick-body">
+                <tr><td colspan="3" style="text-align:center;color:var(--text-dim);padding:20px;">로딩 중...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 채금 목록 -->
+        <div class="card" style="flex:1;min-width:300px;padding:0;overflow:hidden;">
+          <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);">
+            <span class="card-title" style="margin:0;color:var(--yellow);">🔇 채금 목록</span>
+            <span style="flex:1"></span>
+            <span id="mute-count" style="font-size:12px;color:var(--text-dim);"></span>
+          </div>
+          <div style="overflow-y:auto;max-height:500px;">
+            <table class="data-table" id="mute-table">
+              <thead><tr><th>유저</th><th>채팅 내용</th><th>시간</th></tr></thead>
+              <tbody id="mute-body">
+                <tr><td colspan="3" style="text-align:center;color:var(--text-dim);padding:20px;">로딩 중...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- SOOP 연동 안내 -->
+      <div class="card" style="border:1px dashed var(--accent-dim);background:rgba(91,106,240,.06);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:18px;">🔌</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:var(--accent);">자동 강퇴 · 채금 — SOOP 매니저 API 연동 예정</div>
+            <div style="font-size:12px;color:var(--text-dim);margin-top:3px;">
+              현재는 위반 감지 + 기록만 수행합니다. 매니저 권한 획득 후 자동 실행이 활성화됩니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 모델 테스트 ── -->
+    <div id="tab-modeltest" class="tab-content table-tab {% if tab=='modeltest' %}active{% endif %}">
+      <div class="model-demo-grid">
+        <div class="card model-demo-panel">
+          <div class="card-title">로컬 모델 시연</div>
+          <div class="model-demo-controls">
+            <label class="form-label">시작 raw id</label>
+            <input id="model-test-min-id" class="form-input" type="number" value="16158">
+            <label class="form-label">검사 개수</label>
+            <input id="model-test-sample-limit" class="form-input" type="number" min="100" max="20000" step="100" value="20000">
+            <label class="form-label">임계값</label>
+            <input id="model-test-threshold" class="form-input" type="number" min="0.1" max="0.99" step="0.01" value="0.70">
+            <button class="btn btn-primary" onclick="loadModelTest()">테스트 실행</button>
+          </div>
+          <div class="model-demo-summary" id="model-test-summary">
+            <div class="stat-card"><div class="stat-label">대상 채팅</div><div class="stat-value">-</div></div>
+            <div class="stat-card"><div class="stat-label">후보</div><div class="stat-value red">-</div></div>
+            <div class="stat-card"><div class="stat-label">위험 후보</div><div class="stat-value yellow">-</div></div>
+            <div class="stat-card"><div class="stat-label">맥락 필요</div><div class="stat-value accent">-</div></div>
+          </div>
+        </div>
+
+        <div class="card model-demo-panel">
+          <div class="card-title">점수 분포</div>
+          <div class="score-bars" id="model-score-bars">
+            <div class="score-empty">테스트를 실행하세요</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="model-result-layout">
+        <div class="card table-card" style="padding:0;overflow:hidden;">
+          <div class="table-toolbar">
+            <span class="card-title" style="margin:0;">제재 후보 추출 결과</span>
+            <span id="model-test-count" style="font-size:12px;color:var(--text-dim);"></span>
+            <span style="flex:1"></span>
+            <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;" onclick="loadModelTest()">새로고침</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="model-test-table">
+              <thead>
+                <tr>
+                  <th>점수</th>
+                  <th>유형</th>
+                  <th>ID</th>
+                  <th>유저</th>
+                  <th>채팅 내용</th>
+                </tr>
+              </thead>
+              <tbody id="model-test-body">
+                <tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:24px;">테스트를 실행하세요</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card model-type-panel">
+          <div class="card-title">유형별 보기</div>
+          <div id="model-type-list" class="model-type-list">
+            <button class="model-type-card active" onclick="setModelTypeFilter('all')">
+              <span>전체 후보</span><strong>-</strong>
+            </button>
+            <button class="model-type-card danger" onclick="setModelTypeFilter('낫굿후보')">
+              <span>제재후보</span><strong>-</strong>
+            </button>
+            <button class="model-type-card" onclick="setModelTypeFilter('검토후보')">
+              <span>검토후보</span><strong>-</strong>
+            </button>
+            <button class="model-type-card warn" onclick="setModelTypeFilter('맥락필요')">
+              <span>맥락필요</span><strong>-</strong>
+            </button>
+          </div>
+          <div class="model-type-hint">
+            제재후보는 우선 검수 대상이고, 맥락필요는 선수명 단독이나 짧은 밈처럼 바로 확정하면 위험한 항목입니다.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 수집 데이터 ── -->
+    <div id="tab-raw" class="tab-content table-tab {% if tab=='raw' %}active{% endif %}">
+      <div class="card table-card" style="padding:0;overflow:hidden;">
+        <div class="table-toolbar">
+          <span class="card-title" style="margin:0;">수집된 전체 채팅</span>
+          <select id="raw-label-filter" class="form-input" style="width:148px;padding:5px 8px;font-size:12px;" onchange="loadRawChats()">
+            <option value="player_review" {% if selected and selected.streamer_id == 'aflol' %}selected{% endif %}>선수비하 후보</option>
+            <option value="unlabeled" {% if not selected or selected.streamer_id != 'aflol' %}selected{% endif %}>미확정 전체</option>
+            <option value="all">전체</option>
+            <option value="good">허용 확정</option>
+            <option value="caution">주의 확정</option>
+            <option value="bad">제재 확정</option>
+          </select>
+          <select id="raw-ai-filter" class="form-input" style="width:118px;padding:5px 8px;font-size:12px;" onchange="loadRawChats()">
+            <option value="all" selected>AI 전체</option>
+            <option value="ng">AI NG</option>
+            <option value="ambiguous">AI 애매</option>
+            <option value="ok">AI OK</option>
+            <option value="none">AI 없음</option>
+          </select>
+          <select id="raw-review-filter" class="form-input" style="width:132px;padding:5px 8px;font-size:12px;" onchange="loadRawChats()">
+            <option value="reviewed">내 검수 완료</option>
+            <option value="hold">보류만</option>
+            <option value="caution">주의만</option>
+            <option value="block">제재만</option>
+            <option value="normal">정상만</option>
+            <option value="unreviewed">미검수만</option>
+            <option value="all" selected>세부검수 전체</option>
+          </select>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--accent);"
+                  onclick="showManualReviews()">내 검수 보기</button>
+          <span id="raw-count-summary" style="font-size:12px;color:var(--text-dim);"></span>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--green);"
+                  onclick="bulkLabelByAi('ok', 0)">AI OK → 허용</button>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;color:var(--red);"
+                  onclick="bulkLabelByAi('ng', 1)">AI NG → 제재</button>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;"
+                  onclick="bulkLabelCurrent(0)">현재 목록 허용</button>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;"
+                  onclick="bulkLabelCurrent(1)">현재 목록 제재</button>
+          <span style="flex:1"></span>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;"
+                  onclick="loadRawChats()">새로고침</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="raw-table">
+            <thead>
+              <tr>
+                <th>시간</th>
+                <th>상태</th>
+                <th>AI</th>
+                <th>유저</th>
+                <th>채팅 내용</th>
+                <th>라벨링</th>
+              </tr>
+            </thead>
+            <tbody id="raw-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:24px;">로딩 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 학습 데이터 ── -->
+    <div id="tab-labels" class="tab-content table-tab {% if tab=='labels' %}active{% endif %}">
+      <div class="card table-card" style="padding:0;overflow:hidden;">
+        <div style="display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);">
+          <span class="card-title" style="margin:0;">학습 라벨 데이터</span>
+          <span style="flex:1"></span>
+          <button class="btn btn-ghost" style="font-size:12px;padding:4px 10px;"
+                  onclick="loadLabels()">새로고침</button>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="labels-table">
+            <thead>
+              <tr>
+                <th>시간</th>
+                <th>라벨</th>
+                <th>출처</th>
+                <th>유저</th>
+                <th>채팅 내용</th>
+              </tr>
+            </thead>
+            <tbody id="labels-body">
+              <tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:24px;">로딩 중...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 통계 ── -->
+    <div id="tab-stats" class="tab-content {% if tab=='stats' %}active{% endif %}">
+      <div class="card">
+        <div class="card-title">학습 데이터 현황</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">제재 라벨</div><div class="stat-value red">{{ stats.ng }}</div></div>
+          <div class="stat-card"><div class="stat-label">주의 라벨</div><div class="stat-value yellow">{{ stats.caution }}</div></div>
+          <div class="stat-card"><div class="stat-label">허용 라벨</div><div class="stat-value green">{{ stats.ok }}</div></div>
+          <div class="stat-card"><div class="stat-label">로컬 모델</div>
+            <div class="stat-value accent">{% if stats.model_ready %}학습됨{% else %}미학습{% endif %}</div></div>
+          <div class="stat-card"><div class="stat-label">오늘 판단</div><div class="stat-value">{{ stats.today_predictions }}</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">피드백 현황</div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">True Positive ✓</div><div class="stat-value green">{{ stats.tp }}</div></div>
+          <div class="stat-card"><div class="stat-label">False Positive ✗</div><div class="stat-value yellow">{{ stats.fp }}</div></div>
+          <div class="stat-card"><div class="stat-label">API 비율</div><div class="stat-value accent">{{ stats.api_pct }}%</div></div>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+      <div class="icon">🛡️</div>
+      <h2>채널을 선택하거나 추가하세요</h2>
+      <p>왼쪽에서 채널을 선택하거나 새 채널을 추가하세요</p>
+      <button class="btn btn-primary" onclick="openAddModal()">+ 첫 번째 채널 추가</button>
+    </div>
+    {% endif %}
+  </main>
+</div>
+
+<!-- 모달 -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">채널 추가</div>
+    <form method="post" action="/channel/add">
+      <div class="form-group">
+        <label class="form-label">SOOP 방송 URL</label>
+        <input class="form-input" name="broadcast_url" type="text"
+               placeholder="https://play.sooplive.co.kr/streamerid" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">채팅 규칙 (선택)</label>
+        <textarea class="form-textarea" name="rules_text" style="min-height:80px;"
+                  placeholder="예) 욕설 금지, 정치 얘기 금지"></textarea>
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" onclick="closeAddModal()">취소</button>
+        <button type="submit" class="btn btn-primary">추가</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const streamerId = '{{ selected.streamer_id if selected else "" }}';
+let sse = null;
+let rtTotal = 0, rtFlag = 0, rtBan = 0, rtApi = 0;
+let modelPlaybackTimer = null;
+let modelTestItems = [];
+let modelTypeFilter = 'all';
+let cleanCursor = 0;
+let cleanRunning = false;
+let cleanGeneration = 0;
+let cleanTotal = 0, cleanShown = 0, cleanHidden = 0;
+let cleanReplayQueue = [];
+let cleanReplayTimer = null;
+let cleanReplayDone = false;
+let cleanReplayLoading = false;
+let cleanReplayPreviousAt = null;
+let cleanReplayTargetTotal = 10471;
+
+// ── 탭 ──
+function switchTab(name) {
+  if (name !== 'cleanchat') stopCleanChat();
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'monitor') startFeed();
+  if (name === 'cleanchat') startCleanChat();
+  if (name === 'decisions') loadDecisions();
+  if (name === 'blacklist') loadBlacklist();
+  if (name === 'modeltest') loadModelTest();
+  if (name === 'raw') loadRawChats();
+  if (name === 'labels') loadLabels();
+}
+
+// ── KcELECTRA 클린 채팅 ──
+function resetCleanChatView() {
+  clearTimeout(cleanReplayTimer);
+  cleanReplayTimer = null;
+  cleanCursor = document.getElementById('clean-source')?.value === 'replay' ? 96048 : 0;
+  cleanTotal = 0;
+  cleanShown = 0;
+  cleanHidden = 0;
+  cleanReplayQueue = [];
+  cleanReplayDone = false;
+  cleanReplayLoading = false;
+  cleanReplayPreviousAt = null;
+  cleanReplayTargetTotal = 10471;
+  document.getElementById('clean-total').textContent = '0';
+  document.getElementById('clean-shown').textContent = '0';
+  document.getElementById('clean-hidden').textContent = '0';
+  document.getElementById('clean-latency').textContent = '0';
+  document.getElementById('clean-throughput').textContent = '0';
+  document.getElementById('clean-hidden-rate').textContent = '0';
+  document.getElementById('clean-replay-progress').textContent = '0 / 10,471';
+  document.getElementById('clean-source-feed').innerHTML = '<div class="clean-chat-placeholder">재생을 준비하는 중...</div>';
+  document.getElementById('clean-chat-feed').innerHTML = '<div class="clean-chat-placeholder">모델을 준비하는 중...</div>';
+  document.getElementById('clean-hidden-feed').innerHTML = '<div class="clean-hidden-empty">숨긴 채팅 없음</div>';
+}
+
+function restartCleanChat() {
+  stopCleanChat();
+  resetCleanChatView();
+  startCleanChat();
+}
+
+function startCleanChat() {
+  if (!streamerId || cleanRunning) return;
+  cleanRunning = true;
+  const generation = ++cleanGeneration;
+  document.getElementById('clean-play-toggle').textContent = '일시정지';
+  const source = document.getElementById('clean-source')?.value || 'replay';
+  if (source === 'replay') {
+    if (cleanCursor < 96048) cleanCursor = 96048;
+    document.getElementById('clean-status').textContent = '28일 방송 불러오는 중...';
+    pumpCleanReplay(generation);
+  } else {
+    document.getElementById('clean-status').textContent = '모델 연결 중...';
+    pollCleanChat(generation);
+  }
+}
+
+function stopCleanChat() {
+  cleanRunning = false;
+  cleanGeneration++;
+  clearTimeout(cleanReplayTimer);
+  cleanReplayTimer = null;
+  const button = document.getElementById('clean-play-toggle');
+  if (button) button.textContent = '재생';
+}
+
+function toggleCleanChat() {
+  if (cleanRunning) {
+    stopCleanChat();
+    document.getElementById('clean-status').textContent = '일시정지';
+  } else if (cleanReplayDone && !cleanReplayQueue.length) {
+    restartCleanChat();
+  } else {
+    startCleanChat();
+  }
+}
+
+function updateCleanReplaySpeed() {
+  if (!cleanRunning || document.getElementById('clean-source')?.value !== 'replay') return;
+  clearTimeout(cleanReplayTimer);
+  cleanReplayTimer = null;
+  pumpCleanReplay(cleanGeneration);
+}
+
+async function fetchCleanReplayBatch(generation) {
+  if (cleanReplayLoading || cleanReplayDone || !cleanRunning || generation !== cleanGeneration) return;
+  cleanReplayLoading = true;
+  const threshold = document.getElementById('clean-threshold')?.value || '0.90';
+  try {
+    const qs = new URLSearchParams({after_id:String(cleanCursor), limit:'256', threshold});
+    const res = await fetch('/channel/' + streamerId + '/api/clean-chat-replay?' + qs.toString());
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    if (!cleanRunning || generation !== cleanGeneration) return;
+    cleanCursor = data.cursor || cleanCursor;
+    cleanReplayDone = Boolean(data.done);
+    cleanReplayTargetTotal = data.total || cleanReplayTargetTotal;
+    cleanReplayQueue.push(...data.items);
+    document.getElementById('clean-latency').textContent = Number(data.average_model_ms || 0).toFixed(1);
+    document.getElementById('clean-throughput').textContent = Math.round(data.messages_per_second || 0);
+    document.getElementById('clean-status').textContent = '● KcELECTRA 28일 방송 재생';
+  } catch (err) {
+    document.getElementById('clean-status').textContent = '재생 데이터 로드 실패';
+    console.error('clean replay:', err);
+  } finally {
+    cleanReplayLoading = false;
+  }
+}
+
+async function pumpCleanReplay(generation) {
+  if (!cleanRunning || generation !== cleanGeneration || cleanReplayTimer) return;
+  if (!cleanReplayQueue.length) await fetchCleanReplayBatch(generation);
+  if (!cleanRunning || generation !== cleanGeneration) return;
+  if (!cleanReplayQueue.length) {
+    if (cleanReplayDone) {
+      cleanRunning = false;
+      document.getElementById('clean-status').textContent = '재생 완료';
+      document.getElementById('clean-play-toggle').textContent = '다시 재생';
+      return;
+    }
+    cleanReplayTimer = setTimeout(() => {
+      cleanReplayTimer = null;
+      pumpCleanReplay(generation);
+    }, 250);
+    return;
+  }
+
+  const item = cleanReplayQueue.shift();
+  const speed = Number(document.getElementById('clean-speed')?.value || 5);
+  const currentAt = Date.parse(item.created_at || '') || Date.now();
+  const sourceGap = cleanReplayPreviousAt == null ? 500 : Math.max(0, currentAt - cleanReplayPreviousAt);
+  const wait = Math.max(36, Math.min(1500, sourceGap / Math.max(1, speed)));
+  cleanReplayTimer = setTimeout(() => {
+    cleanReplayTimer = null;
+    cleanReplayPreviousAt = currentAt;
+    addCleanChatItem(item);
+    if (cleanReplayQueue.length < 64 && !cleanReplayDone) fetchCleanReplayBatch(generation);
+    pumpCleanReplay(generation);
+  }, wait);
+}
+
+async function pollCleanChat(generation) {
+  if (!cleanRunning || generation !== cleanGeneration) return;
+  const threshold = document.getElementById('clean-threshold')?.value || '0.90';
+  const started = performance.now();
+  try {
+    const qs = new URLSearchParams({after_id:String(cleanCursor), limit:'64', threshold});
+    const res = await fetch('/channel/' + streamerId + '/api/clean-chat?' + qs.toString());
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    if (!cleanRunning || generation !== cleanGeneration) return;
+    cleanCursor = data.cursor || cleanCursor;
+    data.items.forEach(addCleanChatItem);
+    document.getElementById('clean-latency').textContent = Math.round(data.latency_ms || 0);
+    document.getElementById('clean-throughput').textContent = data.items.length ? Math.round(data.items.length / Math.max(0.001, data.latency_ms / 1000)) : '0';
+    document.getElementById('clean-status').textContent = '● ' + (data.model || 'KcELECTRA') + ' 실시간';
+  } catch (err) {
+    document.getElementById('clean-status').textContent = '연결 재시도 중...';
+    console.error('clean chat:', err);
+  }
+  if (!cleanRunning || generation !== cleanGeneration) return;
+  const wait = Math.max(40, 250 - (performance.now() - started));
+  setTimeout(() => pollCleanChat(generation), wait);
+}
+
+function cleanUserColor(userId) {
+  let hash = 0;
+  for (const ch of String(userId || '익명')) hash = ((hash << 5) - hash + ch.charCodeAt(0)) | 0;
+  return `hsl(${Math.abs(hash) % 360} 72% 68%)`;
+}
+
+function addCleanChatItem(item) {
+  cleanTotal++;
+  document.getElementById('clean-total').textContent = cleanTotal;
+  addOriginalChatItem(item);
+  if (item.decision === 'hide') {
+    cleanHidden++;
+    document.getElementById('clean-hidden').textContent = cleanHidden;
+    const hiddenFeed = document.getElementById('clean-hidden-feed');
+    hiddenFeed.querySelector('.clean-hidden-empty')?.remove();
+    const hiddenItem = document.createElement('div');
+    hiddenItem.className = 'clean-hidden-item';
+    hiddenItem.innerHTML = `<span>${Number(item.block_probability).toFixed(2)}</span><p>${esc(item.message)}</p>`;
+    hiddenFeed.prepend(hiddenItem);
+    while (hiddenFeed.children.length > 30) hiddenFeed.removeChild(hiddenFeed.lastChild);
+  } else {
+    cleanShown++;
+    document.getElementById('clean-shown').textContent = cleanShown;
+    appendCleanChatRow(document.getElementById('clean-chat-feed'), item, false);
+  }
+  document.getElementById('clean-hidden-rate').textContent = (cleanHidden / Math.max(1, cleanTotal) * 100).toFixed(1);
+  const source = document.getElementById('clean-source')?.value || 'replay';
+  document.getElementById('clean-replay-progress').textContent = source === 'replay'
+    ? `${cleanTotal.toLocaleString()} / ${cleanReplayTargetTotal.toLocaleString()}`
+    : `${cleanTotal.toLocaleString()}개 실시간 처리`;
+}
+
+function addOriginalChatItem(item) {
+  appendCleanChatRow(document.getElementById('clean-source-feed'), item, item.decision === 'hide');
+}
+
+function appendCleanChatRow(feed, item, blocked) {
+  feed.querySelector('.clean-chat-placeholder')?.remove();
+  const row = document.createElement('div');
+  row.className = 'clean-chat-row' + (blocked ? ' clean-source-blocked' : '');
+  const user = item.user_id || '익명';
+  const created = item.created_at ? new Date(item.created_at) : new Date();
+  const time = created.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  row.innerHTML = `<span class="clean-chat-user" style="color:${cleanUserColor(user)}">${esc(user)}</span>` +
+    `<span class="clean-chat-message">${esc(item.message)}</span>` +
+    `<time>${blocked ? '숨김' : time}</time>`;
+  feed.appendChild(row);
+  while (feed.children.length > 200) feed.removeChild(feed.firstChild);
+  if (document.getElementById('clean-auto-scroll')?.checked) feed.scrollTop = feed.scrollHeight;
+}
+
+// ── 모달 ──
+function openAddModal()  { document.getElementById('add-modal').classList.add('open'); }
+function closeAddModal() { document.getElementById('add-modal').classList.remove('open'); }
+document.getElementById('add-modal')?.addEventListener('click', e => { if (e.target===e.currentTarget) closeAddModal(); });
+
+// ── SSE 피드 ──
+function startFeed() {
+  if (!streamerId || sse) return;
+  sse = new EventSource('/channel/' + streamerId + '/events');
+  sse.onopen = () => setStatus('● 연결됨', 'var(--green)');
+  sse.onerror = () => setStatus('연결 끊김...', 'var(--red)');
+  sse.addEventListener('chat', e => onChat(JSON.parse(e.data)));
+  sse.addEventListener('ban',  e => onBan(JSON.parse(e.data)));
+}
+function setStatus(t, c) {
+  const el = document.getElementById('feed-status');
+  if (el) { el.textContent = t; el.style.color = c; }
+}
+
+const MAX_FEED_ITEMS = 150;
+
+function onChat(d) {
+  rtTotal++;
+  document.getElementById('rt-total').textContent = rtTotal;
+  if (d.decision === 'flag') { rtFlag++; document.getElementById('rt-flag').textContent = rtFlag; }
+  if (d.tier === 'gemini_api') { rtApi++; document.getElementById('rt-api').textContent = rtApi; }
+
+  const feed = document.getElementById('chat-feed');
+  const isFlag = d.decision === 'flag';
+  const isRaw  = d.tier === 'raw' || d.decision === 'raw';
+
+  let badgeClass, badgeText;
+  if (isRaw)               { badgeClass = 'badge-raw';  badgeText = 'CHAT'; }
+  else if (d.tier === 'gemini_api') { badgeClass = 'badge-api'; badgeText = 'API'; }
+  else if (isFlag)         { badgeClass = 'badge-flag'; badgeText = 'FLAG'; }
+  else                     { badgeClass = 'badge-pass'; badgeText = 'PASS'; }
+
+  const time = new Date().toLocaleTimeString('ko',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const el = document.createElement('div');
+  el.className = 'feed-item';
+  const scoreText = isRaw ? '' : (d.score??0).toFixed(2);
+  el.innerHTML = `
+    <span class="feed-badge ${badgeClass}">${badgeText}</span>
+    <span class="feed-score">${scoreText}</span>
+    <span class="feed-msg ${isFlag?'flagged':''}">${esc(d.message)}</span>
+    <span class="feed-user">${esc(d.user_id||'anon')}</span>
+    <span class="feed-time">${time}</span>`;
+  feed.appendChild(el);
+
+  // 오래된 메시지 자동 정리 (DOM 가벼움)
+  while (feed.children.length > MAX_FEED_ITEMS) {
+    feed.removeChild(feed.firstChild);
+  }
+
+  if (document.getElementById('auto-scroll').checked) el.scrollIntoView();
+
+  if (isFlag && !isRaw) addFlagCard(d, time);
+}
+
+function onBan(d) {
+  rtBan++;
+  document.getElementById('rt-ban').textContent = rtBan;
+  const feed = document.getElementById('chat-feed');
+  const el = document.createElement('div');
+  el.className = 'feed-item feed-event';
+  const label = d.action === 'kick' ? '🚫 강퇴' : '🔇 채금';
+  el.textContent = `${label}: ${d.target_user_id}${d.target_nickname?' ('+d.target_nickname+')':''}`;
+  feed.appendChild(el);
+  if (document.getElementById('auto-scroll').checked) el.scrollIntoView();
+}
+
+function addFlagCard(d, time) {
+  const panel = document.getElementById('flag-panel');
+  const empty = panel.querySelector('.flag-empty');
+  if (empty) empty.remove();
+
+  const card = document.createElement('div');
+  card.className = 'flag-card';
+  card.innerHTML = `
+    <div class="flag-card-top">
+      <span class="flag-score">${(d.score??0).toFixed(2)}</span>
+      <span class="flag-user">${esc(d.user_id||'anon')}</span>
+      <span class="flag-time">${time}</span>
+    </div>
+    <div class="flag-msg">"${esc(d.message)}"</div>
+    <div class="flag-tier">판단 근거: ${tierLabel(d.tier)}</div>
+    <div class="flag-actions">
+      <button class="flag-btn flag-btn-kick" title="SOOP 매니저 API 연동 예정" disabled>강퇴 추천</button>
+      <button class="flag-btn flag-btn-mute" title="SOOP 매니저 API 연동 예정" disabled>채금 추천</button>
+    </div>`;
+  panel.insertBefore(card, panel.firstChild);
+
+  // 최대 20개만 유지
+  while (panel.children.length > 20) panel.removeChild(panel.lastChild);
+}
+
+function tierLabel(t) {
+  if (t === 'banned_word') return '금지 단어';
+  if (t === 'local_model') return '로컬 모델';
+  if (t === 'claude_api') return 'Claude AI';
+  return t;
+}
+
+function clearFeed() {
+  document.getElementById('chat-feed').innerHTML = '';
+  document.getElementById('flag-panel').innerHTML = '<div class="flag-empty">감지된 위반 없음</div>';
+  rtTotal=rtFlag=rtBan=rtApi=0;
+  ['rt-total','rt-flag','rt-ban','rt-api'].forEach(id => document.getElementById(id).textContent='0');
+}
+
+// ── 판단 내역 ──
+async function loadDecisions() {
+  const tbody = document.getElementById('decisions-body');
+  tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:20px;">로딩 중...</td></tr>';
+  try {
+    const res = await fetch('/channel/' + streamerId + '/api/decisions');
+    const data = await res.json();
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:20px;">판단 내역 없음</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(r => {
+      const decBadge = r.decision === 'flag'
+        ? '<span class="feed-badge badge-flag">FLAG</span>'
+        : '<span class="feed-badge badge-pass">PASS</span>';
+      const actualBadge = r.actual === 'ban'
+        ? '<span class="feed-badge badge-flag">강퇴됨</span>'
+        : r.actual === 'fp_timeout'
+        ? '<span class="feed-badge badge-api">없음</span>'
+        : '<span style="color:var(--text-dim);font-size:11px;">미확인</span>';
+      const correct = r.actual === 'ban' && r.decision === 'flag' ? '<span style="color:var(--green);font-weight:700;">✓ TP</span>'
+        : r.actual === 'fp_timeout' && r.decision === 'flag' ? '<span style="color:var(--yellow);font-weight:700;">✗ FP</span>'
+        : r.actual === null && r.decision === 'pass' ? '<span style="color:var(--text-dim);">TN</span>'
+        : r.actual === 'ban' && r.decision === 'pass' ? '<span style="color:var(--red);font-weight:700;">✗ FN</span>'
+        : '—';
+      const tierMap = {banned_word:'금지단어', local_model:'로컬', claude_api:'Claude AI'};
+      return `<tr>
+        <td style="color:var(--text-dim);font-size:11px;">${r.created_at}</td>
+        <td class="td-msg">${esc(r.message)}</td>
+        <td style="color:var(--text-dim);font-size:12px;">${esc(r.user_id||'anon')}</td>
+        <td>${decBadge}</td>
+        <td style="font-size:13px;font-weight:600;">${(r.score||0).toFixed(2)}</td>
+        <td><span class="tier-tag">${tierMap[r.tier]||r.tier}</span></td>
+        <td>${actualBadge}</td>
+        <td>${correct}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--red);padding:20px;">로드 실패</td></tr>';
+  }
+}
+
+// ── 블랙리스트 ──
+async function loadBlacklist() {
+  try {
+    const res = await fetch('/channel/' + streamerId + '/api/blacklist');
+    const data = await res.json();
+
+    const kicks = data.filter(r => r.action === 'kick');
+    const mutes = data.filter(r => r.action === 'mute');
+
+    document.getElementById('kick-count').textContent = kicks.length + '명';
+    document.getElementById('mute-count').textContent = mutes.length + '명';
+
+    renderBlacklist('kick-body', kicks);
+    renderBlacklist('mute-body', mutes);
+  } catch(e) {}
+}
+
+function renderBlacklist(tbodyId, rows) {
+  const tbody = document.getElementById(tbodyId);
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-dim);padding:20px;">없음</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td style="font-weight:600;">${esc(r.target_user_id)}${r.target_nickname?'<br><span style="font-size:11px;color:var(--text-dim);">'+esc(r.target_nickname)+'</span>':''}</td>
+      <td class="td-msg" style="color:var(--text-dim);">${esc(r.last_message||'—')}</td>
+      <td style="color:var(--text-dim);font-size:11px;white-space:nowrap;">${r.created_at}</td>
+    </tr>`).join('');
+}
+
+// ── 수집 데이터 ──
+let currentRawRows = [];
+
+function showManualReviews() {
+  const labelFilter = document.getElementById('raw-label-filter');
+  const aiFilter = document.getElementById('raw-ai-filter');
+  const reviewFilter = document.getElementById('raw-review-filter');
+  if (labelFilter) labelFilter.value = 'all';
+  if (aiFilter) aiFilter.value = 'all';
+  if (reviewFilter) reviewFilter.value = 'reviewed';
+  loadRawChats();
+}
+
+async function loadRawChats() {
+  const tbody = document.getElementById('raw-body');
+  const labelState = document.getElementById('raw-label-filter')?.value || 'unlabeled';
+  const aiFilter = document.getElementById('raw-ai-filter')?.value || 'all';
+  const reviewFilter = document.getElementById('raw-review-filter')?.value || 'all';
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px;">로딩 중...</td></tr>';
+  try {
+    const qs = new URLSearchParams({
+      limit: '300', label_state: labelState, ai_label: aiFilter, review_state: reviewFilter
+    });
+    const res = await fetch('/channel/' + streamerId + '/api/raw-chats?' + qs.toString());
+    const data = await res.json();
+    currentRawRows = data;
+    const summary = document.getElementById('raw-count-summary');
+    if (summary) summary.textContent = data.length + '개 표시';
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);padding:20px;">수집 데이터 없음</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(r => {
+      const level = r.moderation_level || (r.label === 1 ? 'block' : r.label === 0 ? 'allow' : null);
+      const status = level === 'block'
+        ? '<span class="feed-badge badge-flag">제재</span>'
+        : level === 'caution'
+        ? '<span class="feed-badge badge-api">주의</span>'
+        : level === 'allow'
+        ? '<span class="feed-badge badge-pass">허용</span>'
+        : '<span class="feed-badge badge-raw">RAW</span>';
+      const aiStatus = r.review_reason
+        ? '<span class="feed-badge badge-api" title="'+esc(r.review_reason)+'">검수후보</span>'
+        : r.ai_label === 'ng'
+        ? '<span class="feed-badge badge-flag" title="'+esc(r.ai_reason||'')+'">AI NG</span>'
+        : r.ai_label === 'ok'
+        ? '<span class="feed-badge badge-pass" title="'+esc(r.ai_reason||'')+'">AI OK</span>'
+        : r.ai_label === 'ambiguous'
+        ? '<span class="feed-badge badge-api" title="'+esc(r.ai_reason||'')+'">애매</span>'
+        : '<span style="color:var(--text-dim);font-size:11px;">-</span>';
+      let reviewCategories = [];
+      try { reviewCategories = JSON.parse(r.review_categories || '[]'); } catch(e) {}
+      const reviewNames = {
+        normal: '정상', caution: '주의', block: '제재', hold: '보류'
+      };
+      const reviewColors = {
+        normal: 'var(--green)', caution: 'var(--yellow)', block: 'var(--red)', hold: 'var(--text-dim)'
+      };
+      const reviewStatus = r.review_decision
+        ? '<div style="margin-top:4px;font-size:11px;color:'+reviewColors[r.review_decision]+'" title="'+esc(r.manual_review_reason||'')+'">내검수 '+reviewNames[r.review_decision]+(reviewCategories.length?' · '+esc(reviewCategories.join(', ')):'')+'</div>'
+        : '<div style="margin-top:4px;color:var(--text-dim);font-size:10px;">세부 미검수</div>';
+      const allowClass = level === 'allow' ? 'background:rgba(56,211,159,.12);border-color:var(--green);' : '';
+      const cautionClass = level === 'caution' ? 'background:rgba(234,179,8,.12);border-color:var(--yellow);' : '';
+      const blockClass = level === 'block' ? 'background:rgba(255,91,110,.12);border-color:var(--red);' : '';
+      return `<tr data-raw-id="${r.id}">
+        <td style="color:var(--text-dim);font-size:11px;white-space:nowrap;">${r.created_at}</td>
+        <td>${status}</td>
+        <td>${aiStatus}${reviewStatus}</td>
+        <td style="color:var(--text-dim);font-size:12px;">${esc(r.user_id||'anon')}</td>
+        <td class="td-msg">${esc(r.message)}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--green);${allowClass}"
+                  onclick="labelRawChat(${r.id}, 'allow')">허용</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--yellow);${cautionClass}"
+                  onclick="labelRawChat(${r.id}, 'caution')">주의</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--red);${blockClass}"
+                  onclick="labelRawChat(${r.id}, 'block')">제재</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;color:var(--text-dim);"
+                  onclick="manualReviewRawChat(${r.id}, 'hold')">보류</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--red);padding:20px;">로드 실패</td></tr>';
+  }
+}
+
+async function labelRawChat(rawId, level) {
+  const res = await fetch('/channel/' + streamerId + '/api/raw-chats/' + rawId + '/label', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({level})
+  });
+  if (!res.ok) return;
+  loadRawChats();
+  if (document.getElementById('labels-body')) loadLabels();
+}
+
+async function manualReviewRawChat(rawId, decision) {
+  const res = await fetch('/channel/' + streamerId + '/api/raw-chats/' + rawId + '/manual-review', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({decision})
+  });
+  if (!res.ok) return;
+  loadRawChats();
+}
+
+async function bulkLabelRawChats(payload, labelText) {
+  const preview = await fetch('/channel/' + streamerId + '/api/raw-chats/bulk-label', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({...payload, dry_run: true})
+  });
+  if (!preview.ok) return;
+  const info = await preview.json();
+  if (!info.matched) {
+    alert('처리할 채팅이 없습니다.');
+    return;
+  }
+  if (!confirm(info.matched + '개를 ' + labelText + '으로 확정할까요?')) return;
+  const res = await fetch('/channel/' + streamerId + '/api/raw-chats/bulk-label', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) return;
+  const done = await res.json();
+  alert(done.updated + '개 처리됨');
+  loadRawChats();
+  if (document.getElementById('labels-body')) loadLabels();
+}
+
+function bulkLabelByAi(aiLabel, label) {
+  const onlyUnlabeled = (document.getElementById('raw-label-filter')?.value || 'unlabeled') === 'unlabeled';
+  bulkLabelRawChats({ai_label: aiLabel, label, only_unlabeled: onlyUnlabeled}, label === 1 ? '제재' : '허용');
+}
+
+function bulkLabelCurrent(label) {
+  const rawIds = currentRawRows.map(r => r.id);
+  const onlyUnlabeled = (document.getElementById('raw-label-filter')?.value || 'unlabeled') === 'unlabeled';
+  bulkLabelRawChats({raw_ids: rawIds, label, only_unlabeled: onlyUnlabeled}, label === 1 ? '제재' : '허용');
+}
+
+// ── 모델 테스트 ──
+async function loadModelTest() {
+  const tbody = document.getElementById('model-test-body');
+  if (!tbody) return;
+  const minId = document.getElementById('model-test-min-id')?.value || '16158';
+  const threshold = document.getElementById('model-test-threshold')?.value || '0.70';
+  const sampleLimit = document.getElementById('model-test-sample-limit')?.value || '20000';
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:24px;">모델 적용 중...</td></tr>';
+  try {
+    const qs = new URLSearchParams({min_id: minId, threshold, sample_limit: sampleLimit, limit: '200'});
+    const res = await fetch('/channel/' + streamerId + '/api/model-test?' + qs.toString());
+    const data = await res.json();
+    renderModelTestSummary(data);
+    renderModelScoreBars(data);
+    modelTestItems = data.items || [];
+    modelTypeFilter = 'all';
+    renderModelTypePanel(modelTestItems);
+    document.getElementById('model-test-count').textContent =
+      '표시 ' + modelTestItems.length + '개 / 후보 ' + data.matched + '개';
+    if (!modelTestItems.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:24px;">후보 없음</td></tr>';
+      return;
+    }
+    playModelRows(modelTestItems);
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--red);padding:24px;">모델 테스트 실패</td></tr>';
+  }
+}
+
+function playModelRows(items) {
+  const tbody = document.getElementById('model-test-body');
+  if (modelPlaybackTimer) clearInterval(modelPlaybackTimer);
+  tbody.innerHTML = '';
+  let idx = 0;
+  const batchSize = 2;
+  const renderNext = () => {
+    for (let n = 0; n < batchSize && idx < items.length; n++, idx++) {
+      tbody.insertAdjacentHTML('beforeend', modelRowHtml(items[idx]));
+    }
+    const last = tbody.lastElementChild;
+    if (last) last.scrollIntoView({block: 'nearest'});
+    if (idx >= items.length) {
+      clearInterval(modelPlaybackTimer);
+      modelPlaybackTimer = null;
+    }
+  };
+  renderNext();
+  modelPlaybackTimer = setInterval(renderNext, 120);
+}
+
+function setModelTypeFilter(kind) {
+  modelTypeFilter = kind;
+  document.querySelectorAll('.model-type-card').forEach(btn => btn.classList.remove('active'));
+  const buttons = Array.from(document.querySelectorAll('.model-type-card'));
+  const idx = kind === 'all' ? 0 : kind === '낫굿후보' ? 1 : kind === '검토후보' ? 2 : 3;
+  buttons[idx]?.classList.add('active');
+  const filtered = kind === 'all' ? modelTestItems : modelTestItems.filter(item => item.kind === kind);
+  if (modelPlaybackTimer) clearInterval(modelPlaybackTimer);
+  const tbody = document.getElementById('model-test-body');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:24px;">해당 유형 후보 없음</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(modelRowHtml).join('');
+  document.getElementById('model-test-count').textContent =
+    '표시 ' + filtered.length + '개 / 전체 후보 ' + modelTestItems.length + '개';
+}
+
+function renderModelTypePanel(items) {
+  const counts = {
+    all: items.length,
+    '낫굿후보': items.filter(item => item.kind === '낫굿후보').length,
+    '검토후보': items.filter(item => item.kind === '검토후보').length,
+    '맥락필요': items.filter(item => item.kind === '맥락필요').length,
+  };
+  const el = document.getElementById('model-type-list');
+  if (!el) return;
+  el.innerHTML = `
+    <button class="model-type-card active" onclick="setModelTypeFilter('all')">
+      <span>전체 후보</span><strong>${counts.all}</strong>
+    </button>
+    <button class="model-type-card danger" onclick="setModelTypeFilter('낫굿후보')">
+      <span>제재후보</span><strong>${counts['낫굿후보']}</strong>
+    </button>
+    <button class="model-type-card" onclick="setModelTypeFilter('검토후보')">
+      <span>검토후보</span><strong>${counts['검토후보']}</strong>
+    </button>
+    <button class="model-type-card warn" onclick="setModelTypeFilter('맥락필요')">
+      <span>맥락필요</span><strong>${counts['맥락필요']}</strong>
+    </button>`;
+}
+
+function modelRowHtml(r) {
+  const badge = r.kind === '낫굿후보'
+    ? '<span class="feed-badge badge-flag">제재</span>'
+    : r.kind === '맥락필요'
+    ? '<span class="feed-badge badge-api">애매</span>'
+    : '<span class="feed-badge badge-raw">검토</span>';
+  const scoreClass = r.score >= 0.8 ? 'score-hot' : r.score >= 0.7 ? 'score-warm' : '';
+  return `<tr class="model-row-live">
+    <td class="model-score ${scoreClass}">${Number(r.score).toFixed(3)}</td>
+    <td>${badge}</td>
+    <td style="color:var(--text-dim);font-size:11px;">${r.id}</td>
+    <td style="color:var(--text-dim);font-size:12px;">${esc(r.user_id||'anon')}</td>
+    <td class="td-msg model-msg">${esc(r.message)}</td>
+  </tr>`;
+}
+
+function renderModelTestSummary(data) {
+  const el = document.getElementById('model-test-summary');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="stat-card"><div class="stat-label">대상 채팅</div><div class="stat-value">${data.total}</div></div>
+    <div class="stat-card"><div class="stat-label">후보</div><div class="stat-value red">${data.matched}</div></div>
+    <div class="stat-card"><div class="stat-label">위험 후보</div><div class="stat-value yellow">${data.risk_matched}</div></div>
+    <div class="stat-card"><div class="stat-label">맥락 필요</div><div class="stat-value accent">${data.low_context}</div></div>`;
+}
+
+function renderModelScoreBars(data) {
+  const el = document.getElementById('model-score-bars');
+  if (!el) return;
+  const counts = [
+    ['0.90+', data.counts.ge_09],
+    ['0.80+', data.counts.ge_08],
+    ['0.70+', data.counts.ge_07],
+    ['0.60+', data.counts.ge_06],
+    ['0.50+', data.counts.ge_05],
+  ];
+  const max = Math.max(...counts.map(x => x[1]), 1);
+  el.innerHTML = counts.map(([label, count]) => `
+    <div class="score-row">
+      <span class="score-label">${label}</span>
+      <div class="score-track"><div class="score-fill" style="width:${Math.max(2, count / max * 100)}%"></div></div>
+      <span class="score-count">${count}</span>
+    </div>`).join('');
+}
+
+// ── 학습 데이터 ──
+async function loadLabels() {
+  const tbody = document.getElementById('labels-body');
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:20px;">로딩 중...</td></tr>';
+  try {
+    const res = await fetch('/channel/' + streamerId + '/api/labels?limit=300');
+    const data = await res.json();
+    if (!data.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:20px;">학습 데이터 없음</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.map(r => {
+      const isNg = r.label === 1;
+      const labelBadge = isNg
+        ? '<span class="feed-badge badge-flag">NG</span>'
+        : '<span class="feed-badge badge-pass">OK</span>';
+      return `<tr>
+        <td style="color:var(--text-dim);font-size:11px;white-space:nowrap;">${r.created_at}</td>
+        <td>${labelBadge}</td>
+        <td><span class="tier-tag">${sourceLabel(r.source)}</span></td>
+        <td style="color:var(--text-dim);font-size:12px;">${esc(r.user_id||'anon')}</td>
+        <td class="td-msg">${esc(r.message)}</td>
+      </tr>`;
+    }).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--red);padding:20px;">로드 실패</td></tr>';
+  }
+}
+
+function sourceLabel(source) {
+  if (source === 'kick') return '강퇴';
+  if (source === 'mute') return '채금';
+  if (source === 'normal') return '주변 OK';
+  if (String(source || '').startsWith('banhub')) return 'BanHub';
+  if (source === 'fp_correction') return 'FP 보정';
+  return source || 'unknown';
+}
+
+function saveThreshold(sid, val) {
+  fetch('/channel/'+sid+'/threshold',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({threshold:+val})});
+}
+
+async function savePolicy(sid, mode) {
+  const res = await fetch('/channel/'+sid+'/policy', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({mode})
+  });
+  if (!res.ok) return;
+  const data = await res.json();
+  document.querySelectorAll('.policy-card').forEach(card => {
+    card.classList.toggle('active', card.dataset.policy === mode);
+  });
+  const hint = document.getElementById('policy-hint');
+  if (hint) hint.textContent = '현재 판단 임계값 ' + data.threshold;
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// 탭 자동 진입
+if ('{{ tab }}' === 'monitor') { startFeed(); }
+if ('{{ tab }}' === 'cleanchat') { startCleanChat(); }
+if ('{{ tab }}' === 'decisions') { loadDecisions(); }
+if ('{{ tab }}' === 'blacklist') { loadBlacklist(); }
+if ('{{ tab }}' === 'modeltest') { loadModelTest(); }
+if ('{{ tab }}' === 'raw') { loadRawChats(); }
+if ('{{ tab }}' === 'labels') { loadLabels(); }
+</script>
+</body>
+</html>

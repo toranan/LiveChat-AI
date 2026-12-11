@@ -1,0 +1,58 @@
+{
+  "input": "current message only",
+  "threshold_from_validation": 0.95,
+  "validation": {
+    "macro_f1": 0.7506314623037375,
+    "weighted_f1": 0.9699569915909515,
+    "confusion_matrix": [
+      [
+        2715,
+        44
+      ],
+      [
+        42,
+        46
+      ]
+    ],
+    "per_class": {
+      "allow": {
+        "precision": 0.984766050054407,
+        "recall": 0.9840521928234868,
+        "f1-score": 0.9844089920232052
+      },
+      "block": {
+        "precision": 0.5111111111111111,
+        "recall": 0.5227272727272727,
+        "f1-score": 0.5168539325842697
+      }
+    },
+    "n": 2847
+  },
+  "test": {
+    "macro_f1": 0.7249812991139251,
+    "weighted_f1": 0.9656695301583761,
+    "confusion_matrix": [
+      [
+        2709,
+        54
+      ],
+      [
+        46,
+        44
+      ]
+    ],
+    "per_class": {
+      "allow": {
+        "precision": 0.9833030852994555,
+        "recall": 0.9804560260586319,
+        "f1-score": 0.9818774918448713
+      },
+      "block": {
+        "precision": 0.4489795918367347,
+        "recall": 0.4888888888888889,
+        "f1-score": 0.46808510638297873
+      }
+    },
+    "n": 2853
+  }
+}

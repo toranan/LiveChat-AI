@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SOOP 클린채팅 AI</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div>
+          <h1>클린채팅 AI</h1>
+          <p>내 기기에서만 판정</p>
+        </div>
+        <label class="switch" title="클린채팅 켜기 또는 끄기">
+          <input id="enabled" type="checkbox" />
+          <span></span>
+        </label>
+      </header>
+
+      <section class="status-card" aria-live="polite">
+        <span id="status-dot" class="status-dot"></span>
+        <div>
+          <strong id="status-title">SOOP 방송을 열어주세요</strong>
+          <p id="status-detail">모델 상태를 확인하고 있습니다.</p>
+        </div>
+      </section>
+
+      <section class="viewer-setting">
+        <div>
+          <strong>전용 클린채팅 화면</strong>
+          <small>기존 채팅 칸을 허용 채팅 전용 화면으로 바꿉니다.</small>
+        </div>
+        <label class="switch compact" title="전용 클린채팅 화면 켜기 또는 끄기">
+          <input id="viewer" type="checkbox" />
+          <span></span>
+        </label>
+      </section>
+
+      <section>
+        <h2>필터 강도</h2>
+        <div class="mode-grid">
+          <label class="mode-card">
+            <input type="radio" name="mode" value="balanced" />
+            <span>
+              <strong>일반</strong>
+              <small>명확한 제재만 숨김 · 0.90</small>
+            </span>
+          </label>
+          <label class="mode-card">
+            <input type="radio" name="mode" value="clean" />
+            <span>
+              <strong>클린</strong>
+              <small>검증 기준으로 적극 숨김 · 0.17</small>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section class="stats" aria-label="현재 탭 처리 통계">
+        <div><strong id="checked-count">0</strong><span>판정</span></div>
+        <div><strong id="blocked-count">0</strong><span>숨김</span></div>
+        <div><strong id="backend-name">-</strong><span>실행 장치</span></div>
+      </section>
+
+      <button id="preview" class="preview-button" type="button">클린 시청 화면 미리보기</button>
+
+      <footer>
+        채팅 원문은 외부 서버로 전송되거나 저장되지 않습니다.
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

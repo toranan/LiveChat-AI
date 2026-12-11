@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "created_at": "2026-09-12T10:48:02.083625+00:00",
+  "streamer_id": "aflol",
+  "start": "2026-09-12T00:00:00+00:00",
+  "snapshot_max_id": 336949,
+  "purpose": "strictly post-training-cutoff independent policy holdout",
+  "training_cutoff": "2026-09-12T00:00:00+00:00",
+  "processed_now": 50042,
+  "new_decisions": {
+    "caution": 40352,
+    "block": 1082,
+    "normal": 8608
+  },
+  "totals": {
+    "total": 69823,
+    "allow_count": 28188,
+    "caution_count": 40376,
+    "block_count": 1259,
+    "unlabeled_count": 0
+  },
+  "binary_evaluation_rule": "exclude caution; report full and normalized-novel subsets",
+  "corrected_at": "2026-09-12T10:52:28.324208+00:00",
+  "policy_rechecked_rows": 50042,
+  "policy_recheck_decisions": {
+    "caution": 40376,
+    "block": 1039,
+    "normal": 8627
+  }
+}

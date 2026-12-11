@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "created_at": "2026-09-12T13:47:17.226902+00:00",
+  "evaluation_design": {
+    "streamer_id": "aflol",
+    "start": "2026-09-12T00:00:00+00:00",
+    "snapshot_max_id": 336949,
+    "binary_rule": "exclude caution",
+    "threshold_rule": "use each model's validation-selected threshold; never tune on holdout",
+    "holdout_label_quality": "policy labels; not a fully human-adjudicated gold set",
+    "normalized_novel_rule": "normalize_group_text(message) absent from all training dataset splits"
+  },
+  "rows": {
+    "full": 29447,
+    "normalized_novel": 23415,
+    "label_sources": {
+      "codex_direct_safe_ok": 19551,
+      "today_holdout_policy": 9666,
+      "manual_ng": 220,
+      "manual_ok": 10
+    }
+  },
+  "models": {
+    "old_1to1": {
+      "run_dir": "/Users/anseung-won/AIStreamerShort/models/kcelectra_current_only_20260831/aflol/20260831T094204Z",
+      "dataset_fingerprint": "5349f37a1b3a25a5c76a0cf88b953bf8b1ad62bbce04deb85038742f8b94e78d",
+      "full": {
+        "n": 29447,
+        "allow_count": 28188,
+        "block_count": 1259,
+        "block_prevalence": 0.04275477977383095,
+        "threshold_from_validation": 0.95,
+        "accuracy": 0.9576527320270316,
+        "balanced_accuracy": 0.6182070474730373,
+        "macro_f1": 0.6554653429627446,
+        "block_precision": 0.5098360655737705,
+        "block_recall": 0.24702144559173947,
+        "block_f1": 0.33279828785446763,
+        "false_positive_rate": 0.010607350645664822,
+        "average_precision": 0.30117702594187057,
+        "roc_auc": 0.7875622324992986,
+        "brier_score": 0.04196215996346062,
+        "expected_calibration_error_15_bins": 0.022697903350711396,
+        "confusion_matrix": {
+          "tn": 27889,
+          "fp": 299,
+          "fn": 948,
+          "tp": 311
+        }
+      },
+      "normalized_novel": {
+        "n": 23415,
+        "allow_count": 22360,
+        "block_count": 1055,
+        "block_prevalence": 0.04505658765748452,
+        "threshold_from_validation": 0.95,
+        "accuracy": 0.9563954729874012,
+        "balanced_accuracy": 0.6294583887951573,
+        "macro_f1": 0.6678481098412039,
+        "block_precision": 0.5317164179104478,
+        "block_recall": 0.27014218009478674,
+        "block_f1": 0.3582652419861722,
+        "false_positive_rate": 0.011225402504472272,
+        "average_precision": 0.3070284164126553,
+        "roc_auc": 0.7717202138212279,
+        "brier_score": 0.043552585886961155,
+        "expected_calibration_error_15_bins": 0.02412250137774736,
+        "confusion_matrix": {
+          "tn": 22109,
+          "fp": 251,
+          "fn": 770,
+          "tp": 285
+        }
+      }
+    },
+    "new_15to1": {
+      "run_dir": "/Users/anseung-won/AIStreamerShort/models/kcelectra_current_only_20260831/aflol/20260912T112334Z",
+      "dataset_fingerprint": "6abf2f16240d6c4a1504ac297226a5b477759a59c958ff57c07308131f3cbf1a",
+      "full": {
+        "n": 29447,
+        "allow_count": 28188,
+        "block_count": 1259,
+        "block_prevalence": 0.04275477977383095,
+        "threshold_from_validation": 0.17,
+        "accuracy": 0.9827147077800794,
+        "balanced_accuracy": 0.9298875258631678,
+        "macro_f1": 0.9013856159938687,
+        "block_precision": 0.7593360995850622,
+        "block_recall": 0.8721207307386815,
+        "block_f1": 0.811829944547135,
+        "false_positive_rate": 0.012345679012345678,
+        "average_precision": 0.8075343379941886,
+        "roc_auc": 0.9663093528496346,
+        "brier_score": 0.015901405437683636,
+        "expected_calibration_error_15_bins": 0.025324717566019776,
+        "confusion_matrix": {
+          "tn": 27840,
+          "fp": 348,
+          "fn": 161,
+          "tp": 1098
+        }
+      },
+      "normalized_novel": {
+        "n": 23415,
+        "allow_count": 22360,
+        "block_count": 1055,
+        "block_prevalence": 0.04505658765748452,
+        "threshold_from_validation": 0.17,
+        "accuracy": 0.9814221652786675,
+        "balanced_accuracy": 0.9311168386336468,
+        "macro_f1": 0.899848133939476,
+        "block_precision": 0.752442996742671,
+        "block_recall": 0.875829383886256,
+        "block_f1": 0.80946123521682,
+        "false_positive_rate": 0.013595706618962432,
+        "average_precision": 0.8178757803951869,
+        "roc_auc": 0.9730222808162851,
+        "brier_score": 0.017006668324659788,
+        "expected_calibration_error_15_bins": 0.025877267424714835,
+        "confusion_matrix": {
+          "tn": 22056,
+          "fp": 304,
+          "fn": 131,
+          "tp": 924
+        }
+      }
+    }
+  }
+}

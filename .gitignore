@@ -1,0 +1,37 @@
+# secrets
+.env
+.env.*
+
+# python
+.venv/
+.venv-whisperx/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# local tool settings
+.claude/settings.local.json
+.DS_Store
+
+# data: training splits are kept; SQLite DBs (243MB main + 47 backups) are too big for git.
+# The main DB is attached to a GitHub Release instead.
+data/**/*.db
+data/**/*.db.*
+data/**/*.log
+
+# models: only the small classic models are kept; trained transformer checkpoints and the HF cache are too big
+models/*
+!models/moderation/
+
+# generated outputs / scratch
+outputs/
+web_runs/
+tmp/
+*.mov
+
+# browser extension build artifacts (reproducible with npm install / build)
+browser_extension/**/node_modules/
+browser_extension/**/dist/
+browser_extension/**/release/
+browser_extension/**/public/model/
