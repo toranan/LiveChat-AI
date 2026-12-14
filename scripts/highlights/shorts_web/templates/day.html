@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }} · {{ label }} 하이라이트{% endblock %}
+{% block body %}
+{% include "_picker.html" %}
+<div class="crumbs"><a href="/s/{{ s.id }}">← {{ s.name }}</a></div>
+<section class="today-head" style="margin-top:6px">
+  <div><div class="eyebrow">{{ label }}</div><h1>{{ s.name }} · {{ rel }}의 하이라이트</h1></div>
+</section>
+
+{% if shorts %}
+<div class="grid shorts-v">{% for x in shorts %}{% set show_who = False %}{% include "_short.html" %}{% endfor %}</div>
+{% elif not studio %}
+<div class="empty"><div class="big">🎬</div>이 날은 아직 쇼츠가 없어요.</div>
+{% endif %}
+
+{% if studio and d %}
+<h2>쇼츠 후보 <span class="count">관리 모드 · 채팅으로 찾은 장면</span></h2>
+{% if d.running %}
+<div class="analysing"><span class="spin"></span> 이 날 방송 채팅을 분석하고 있어요 ({{ d.pending }}개 남음). 잠시 후 자동으로 새로고침돼요.</div>
+{% elif d.pending %}
+<div class="find-box">
+  <div><b>아직 하이라이트를 찾지 않은 방송이 {{ d.pending }}개 있어요</b>
+    <div class="muted small">채팅 전체를 받아 분석해요. 방송 길이에 따라 몇 분 걸려요.</div></div>
+  <button class="btn laugh" onclick="analyseDay('{{ s.id }}', '{{ d.iso }}', this)">😂 하이라이트 찾기</button>
+</div>
+{% endif %}
+{% if d.highlights %}
+<div class="grid hls">{% for h in d.highlights %}{% set show_who = False %}{% include "_hl.html" %}{% endfor %}</div>
+{% endif %}
+<div class="jobs" style="margin-top:18px">
+  {% for v in d.vods %}
+  <a class="card job" href="/v/{{ v.title_no }}?bj={{ s.id }}"><div class="l"><b>{{ v.title }}</b><div class="muted small">{{ v.duration }} · {{ v.title_no }}</div></div><span class="btn small">후보 전체 · 쇼츠 만들기 →</span></a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block script %}{% if studio and d and d.running %}<script>setTimeout(() => location.reload(), 15000);</script>{% endif %}{% endblock %}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}빵터짐 · 스트리머 하이라이트{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="brand-mark">😂</span>빵터짐</a>
+  <div style="flex:1"></div>
+  {% if studio %}<div class="jobs-pill" id="jobsPill" title="진행 중인 작업 보기"><span class="spin"></span><span id="jobsText"></span></div>
+  <span class="badge accent">관리 모드</span>{% endif %}
+</header>
+
+<main class="wrap">
+{% block body %}{% endblock %}
+</main>
+<footer class="foot">
+  시청자 채팅이 평소보다 크게 웃은 순간을 자동으로 찾아 보여 드려요 · 영상 출처 SOOP
+  · {% if studio %}<a href="/studio/off?back={{ request.url.path }}">관리 모드 끄기</a>{% else %}<a href="/studio/on?back={{ request.url.path }}">관리 모드</a>{% endif %}
+</footer>
+
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="box panel">
+  <h3><span id="modalTitle"></span><button class="btn small" onclick="closeModal()">닫기</button></h3>
+  <div id="modalBody"></div>
+</div></div>
+
+<script>const STUDIO = {{ "true" if studio else "false" }};</script>
+<script src="/static/app.js"></script>
+{% block script %}{% endblock %}
+</body>
+</html>

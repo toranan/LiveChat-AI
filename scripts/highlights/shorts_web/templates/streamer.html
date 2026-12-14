@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }} 하이라이트 · 빵터짐{% endblock %}
+{% block body %}
+{% include "_picker.html" %}
+<section class="hero">
+  <img class="avatar" src="{{ s.profile }}" alt="" referrerpolicy="no-referrer">
+  <div>
+    <h1>{{ s.name }}</h1>
+    <p class="sub"><a href="https://www.sooplive.co.kr/station/{{ s.id }}" target="_blank" rel="noopener">SOOP 방송국 ↗</a></p>
+  </div>
+</section>
+
+{% if top %}
+<section class="today-head">
+  <div><div class="eyebrow">{{ top.label }}</div><h1 style="font-size:26px">{{ top.rel }}의 하이라이트</h1></div>
+</section>
+<div class="grid shorts-v">{% for x in top.shorts %}{% set show_who = False %}{% include "_short.html" %}{% endfor %}</div>
+
+{% if days|length > 1 %}
+<h2>지난 하이라이트</h2>
+<div class="grid days">
+  {% for d in days[1:] %}
+  <a class="card day" href="/s/{{ s.id }}/d/{{ d.iso }}">
+    <div class="day-posters">{% for x in d.shorts[:3] %}<div style="background-image:url('{{ x.poster }}')"></div>{% endfor %}</div>
+    <div class="day-body">
+      <div class="day-rel">{{ d.rel }}</div>
+      <div class="muted small">{{ d.label }}</div>
+      <div class="day-count"><span class="badge strong">🎬 쇼츠 {{ d.shorts|length }}</span></div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty" style="margin-top:28px"><div class="big">🎬</div>아직 {{ s.name }}의 쇼츠가 없어요.</div>
+{% endif %}
+
+{% if studio %}
+<h2>방송별 하이라이트 찾기 <span class="count">관리 모드</span></h2>
+{% if error %}<div class="notice">{{ error }}</div>{% endif %}
+<div class="grid days">
+  {% for d in replay_days %}
+  <a class="card day" href="/s/{{ s.id }}/d/{{ d.iso }}">
+    <div class="day-thumbs">{% for v in d.vods[:3] %}<div style="background-image:url('{{ v.thumb }}')"></div>{% endfor %}</div>
+    <div class="day-body">
+      <div class="day-rel">{{ d.rel }}</div>
+      <div class="muted small">{{ d.label }} · 방송 {{ d.vods|length }}개</div>
+      <div class="day-count">
+        {% if d.highlights %}<span class="badge strong">후보 {{ d.highlights|length }}</span>
+        {% elif d.running %}<span class="badge accent">찾는 중</span>
+        {% elif d.pending %}<span class="badge">아직 안 찾음</span>
+        {% else %}<span class="badge">조용한 날</span>{% endif %}
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

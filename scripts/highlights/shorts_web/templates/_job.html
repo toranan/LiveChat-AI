@@ -1,0 +1,11 @@
+<div class="card job" data-job="{{ j.id }}" data-status="{{ j.status }}">
+  {% if j.status in ('queued', 'running') %}<span class="spin" style="color:var(--accent-2)"></span>
+  {% elif j.status == 'done' %}<span class="badge ok">완료</span>
+  {% else %}<span class="badge fail">실패</span>{% endif %}
+  <div class="l">
+    <div style="font-weight:600">{{ j.label }}</div>
+    <div class="muted small">{{ '대기 중' if j.status == 'queued' else (j.elapsed ~ '초') }}</div>
+  </div>
+  <button class="btn small" onclick="showLog('{{ j.id }}')">로그</button>
+  {% if j.status == 'done' %}<a class="btn small primary" href="{{ j.link }}">열기 →</a>{% endif %}
+</div>

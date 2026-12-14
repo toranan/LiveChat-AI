@@ -9,11 +9,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-import anthropic
 from PIL import Image, ImageDraw, ImageFont
 
 MODEL = "claude-opus-5-5"
-PROJECT = "/Users/anseung-won/AIStreamerShort"
+PROJECT = str(Path(__file__).resolve().parents[2])
 WHISPER_PY = f"{PROJECT}/.venv-whisperx/bin/python"
 FONT = f"{PROJECT}/Pretendard-Black.otf"
 W, H = 1080, 1920
@@ -128,7 +127,11 @@ def cue_png(text: str, path: Path):
     img.save(path)
 
 
-def burn(short: Path, cues, texts, work: Path, out: Path, duration: float):
+X264 = ["-c:v", "libx264", "-preset", "medium", "-crf", "20"]
+
+
+def burn(short: Path, cues, texts, work: Path, out: Path, duration: float, venc=None):
+    """venc: video encoder args (default libx264 medium, crf 20)."""
     blank = work / "blank.png"
     cue_png("", blank)
     entries, cursor = [], 0.0
@@ -147,15 +150,19 @@ def burn(short: Path, cues, texts, work: Path, out: Path, duration: float):
     if cursor < duration:
         entries.append((blank, duration - cursor))
     lst = work / "subs.txt"
-    lst.write_text("".join(f"file '{p}'\nduration {d:.3f}\n" for p, d in entries) + f"file '{entries[-1][0]}'\n")
+    # posix paths: the concat demuxer would read Windows backslashes as escapes
+    lst.write_text("".join(f"file '{p.as_posix()}'\nduration {d:.3f}\n" for p, d in entries)
+                   + f"file '{entries[-1][0].as_posix()}'\n", encoding="utf-8")
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                     "-i", str(short), "-f", "concat", "-safe", "0", "-i", str(lst),
                     "-filter_complex", "[1:v]format=rgba[s];[0:v][s]overlay=0:0:eof_action=pass[v]",
-                    "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+                    "-map", "[v]", "-map", "0:a?", *(venc or X264),
                     "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(out)], check=True)
 
 
 def main(sp: Path, shorts_dir: Path):
+    import anthropic  # only the proofread step needs it; burn() is reused by renderers without the SDK
+
     client = anthropic.Anthropic()
     cuts = {c["label"][1:]: c for c in json.loads((sp / "cut_compare_claude.json").read_text())}
     for short in sorted(shorts_dir.glob("short?_*.mp4")):

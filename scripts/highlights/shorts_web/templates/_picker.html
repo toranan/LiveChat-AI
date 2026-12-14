@@ -1,0 +1,19 @@
+{# collapsible streamer list; closed until opened, each card goes to that streamer's page #}
+<details class="picker" id="picker">
+  <summary>
+    <span class="stack">{% for c in picker[:5] %}<img src="{{ c.profile }}" alt="" referrerpolicy="no-referrer">{% endfor %}</span>
+    <span class="picker-title">{% if s %}<b>{{ s.name }}</b> 보는 중 · 다른 스트리머{% else %}스트리머 {{ picker|length }}명{% endif %}</span>
+    <span class="picker-open">펼치기</span>
+  </summary>
+  <div class="grid picker-grid">
+    {% for c in picker %}
+    <a class="card p-card{{ ' on' if s and s.id == c.id }}" href="/s/{{ c.id }}">
+      <img src="{{ c.profile }}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">
+      <div>
+        <div class="name">{{ c.name }}</div>
+        <div class="muted small">{% if c.today %}<span style="color:var(--laugh); font-weight:700">오늘 쇼츠 {{ c.today }}개</span>{% elif c.total %}쇼츠 {{ c.total }}개 · 최근 {{ c.last }}{% else %}아직 쇼츠 없음{% endif %}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</details>

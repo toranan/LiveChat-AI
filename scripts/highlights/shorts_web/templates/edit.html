@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}교정 · {{ short.title or name }}{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="/">스트리머</a>{% if s %} › <a href="/s/{{ s.id }}">{{ s.name }}</a>{% endif %} › <a href="/v/{{ title_no }}">{{ view.full_title or title_no }}</a> › {{ name }}</div>
+<h1>{{ '결과 확인' if video else '자막 교정' }}</h1>
+<p class="sub">화면 자막은 다듬은 문구로, 실제 발음은 들린 그대로 적어 주세요. 타이밍 모델은 실제 발음으로 시각을 맞춥니다.</p>
+
+<div class="editor" style="margin-top:24px">
+  <div style="display:flex; flex-direction:column; gap:18px">
+    <div class="panel">
+      <h3>제목 <span class="muted small">"|"로 줄을 나누면 윗줄 흰색, 아랫줄 노란색</span></h3>
+      <div class="title-preview" id="titlePreview"></div>
+      <input class="input" id="title" value="{{ short.title }}" placeholder="예: 톰 감독 칭찬하다가 파이 뺏길까 봐 | 바로 견제하는 민교 ㅋㅋㅋㅋ" style="font-size:16px; font-weight:600">
+      <div class="field-row" style="margin-top:14px">
+        <div class="field"><label>시작 (다시보기 기준 초)</label><input class="input" id="start" value="{{ short.start }}"></div>
+        <div class="field"><label>끝 (초)</label><input class="input" id="end" value="{{ short.end }}"></div>
+      </div>
+      <div class="field" style="margin:0"><label>출처 표기</label><input class="input" id="credit" value="{{ short.credit }}"></div>
+    </div>
+
+    <div class="panel">
+      <h3>자막 <span class="muted small" id="cueCount"></span></h3>
+      <div class="cue-head"><span></span><span>화면 자막</span><span>실제 발음</span><span></span></div>
+      <div class="cues" id="cues"></div>
+      <div style="margin-top:12px"><button class="btn small" onclick="addCue()">＋ 줄 추가</button></div>
+    </div>
+
+    <div class="bar-actions">
+      <button class="btn" onclick="saveShort()">💾 저장</button>
+      <button class="btn primary" onclick="buildShort(this)">🎬 저장하고 쇼츠 만들기</button>
+      <span class="muted small" style="align-self:center">모델 3개가 자막 타이밍을 맞추고 9:16으로 렌더링해요 (몇 분)</span>
+    </div>
+    {% if jobs %}<div class="jobs">{% for j in jobs %}{% include "_job.html" %}{% endfor %}</div>{% endif %}
+  </div>
+
+  <aside class="sticky">
+    {% if video %}
+    <div class="panel video-done">
+      <h3>완성된 쇼츠 <a class="btn small" href="/media/shorts/{{ video }}" download>내려받기</a></h3>
+      <video src="/media/shorts/{{ video }}?v={{ range(1, 99999)|random }}" controls playsinline preload="metadata"></video>
+    </div>
+    {% endif %}
+    {% if asr %}
+    <div class="panel">
+      <h3>받아쓰기 <span class="muted small">Cohere · 클릭하면 아래에 추가</span></h3>
+      <div class="lines">{% for a in asr %}<div style="cursor:pointer" onclick="addCue({{ a.text|tojson|forceescape }})"><span class="muted">{{ '%.1f'|format(a.s) }}s</span> {{ a.text }}</div>{% endfor %}</div>
+    </div>
+    {% endif %}
+    {% if chat %}
+    <div class="panel">
+      <h3>채팅 반응 <span class="muted small">5초 단위 · 화면보다 몇 초 늦음</span></h3>
+      <div class="lines">
+        {% for c in chat %}
+        <div class="{{ 'hot' if c.n >= chat_max * 0.5 and c.n >= 5 }}">
+          <b>{{ c.t }}s</b> <span style="display:inline-block; height:6px; border-radius:3px; vertical-align:middle; background:var(--laugh); width:{{ (c.n / chat_max * 60)|round }}px"></span> ㅋ×{{ c.n }}
+          <div class="muted small">{{ c.text[:160] }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if frames %}
+    <div class="panel">
+      <h3>화면 <span class="muted small">5초마다</span></h3>
+      <div class="frames">{% for f in frames %}<img src="{{ f }}" loading="lazy" alt="" onclick="showImage(this.src)">{% endfor %}</div>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+  const TITLE_NO = {{ title_no }}, NAME = {{ name|tojson }};
+  initEditor({{ short.cues|tojson }});
+</script>
+{% endblock %}

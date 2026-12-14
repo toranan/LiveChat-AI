@@ -1,0 +1,24 @@
+{# one highlight card; h = highlight dict, show_who = show the streamer line #}
+<div class="hl card{{ ' extra' if h.extra }}" tabindex="0" role="button" data-who="{{ h.streamer.id if h.streamer }}"
+     data-hl='{{ {"t": h.title_no, "start": h.start, "short": h.short, "quote": h.quote, "vod": h.vod_title}|tojson|forceescape }}'
+     onclick="openHL(this)" onkeydown="if(event.key==='Enter')openHL(this)">
+  <div class="hl-thumb" style="background-image:url('{{ h.thumb }}')">
+    <span class="hl-ratio">😂 평소의 {{ h.ratio }}배</span>
+    {% if h.short %}<span class="hl-tag">쇼츠</span>{% elif h.strong %}<span class="hl-tag hot">대폭소</span>{% endif %}
+    <span class="hl-time">{{ fmt(h.start) }}</span>
+    <span class="hl-play">▶</span>
+  </div>
+  <div class="hl-body">
+    <div class="hl-quote">{{ h.quote or '웃음 터진 장면' }}</div>
+    <div class="hl-meta">
+      {% if show_who and h.streamer %}<img src="{{ h.streamer.profile }}" alt="" referrerpolicy="no-referrer"><b>{{ h.streamer.name }}</b> · {% endif %}
+      <span>{{ h.vod_title }}</span>
+    </div>
+  </div>
+  {% if studio %}
+  <div class="hl-studio" onclick="event.stopPropagation()">
+    {% if h.draft %}<a class="btn small" href="/edit/{{ h.title_no }}/{{ h.draft }}">교정 화면</a>
+    {% else %}<a class="btn small" href="/v/{{ h.title_no }}">✂️ 쇼츠 만들기</a>{% endif %}
+  </div>
+  {% endif %}
+</div>

@@ -1,0 +1,20 @@
+{# one finished short; x = short dict, show_who = show the streamer line #}
+<div class="sh card" tabindex="0" role="button" data-who="{{ x.streamer.id }}"
+     data-hl='{{ {"t": x.title_no, "start": x.start, "short": x.file, "quote": x.title, "vod": x.vod_title}|tojson|forceescape }}'
+     onclick="openHL(this)" onkeydown="if(event.key==='Enter')openHL(this)"
+     onmouseenter="previewOn(this)" onmouseleave="previewOff(this)">
+  <div class="sh-media" style="background-image:url('{{ x.poster }}')">
+    {% if x.ratio %}<span class="hl-ratio">😂 평소의 {{ x.ratio }}배</span>{% endif %}
+    <span class="hl-play">▶</span>
+  </div>
+  <div class="hl-body">
+    <div class="sh-title">{{ x.title }}</div>
+    <div class="hl-meta">
+      {% if show_who %}<img src="{{ x.streamer.profile }}" alt="" referrerpolicy="no-referrer"><b>{{ x.streamer.name }}</b> · {% endif %}
+      <span>{{ x.rel }}</span>
+    </div>
+  </div>
+  {% if studio and x.draft %}
+  <div class="hl-studio" onclick="event.stopPropagation()"><a class="btn small" href="/edit/{{ x.title_no }}/{{ x.draft }}">교정 화면</a></div>
+  {% endif %}
+</div>

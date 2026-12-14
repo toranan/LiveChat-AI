@@ -19,12 +19,15 @@ def title_png_2lines(title: str, path: Path):
     img = Image.new("RGBA", (ms.W, ms.H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     max_w = ms.W - 90
+    # "line one | line two" forces the break; otherwise the most balanced split between words is used
+    forced = [p.strip() for p in title.split("|")] if "|" in title else None
     words = title.split(" ")
     for size in range(84, 46, -2):
         font = ImageFont.truetype(ms.FONT, size)
         best = None
-        for k in range(1, len(words)):
-            a, b = " ".join(words[:k]), " ".join(words[k:])
+        splits = [tuple(forced)] if forced else [(" ".join(words[:k]), " ".join(words[k:]))
+                                                 for k in range(1, len(words))]
+        for a, b in splits:
             wa, wb = d.textlength(a, font=font), d.textlength(b, font=font)
             if max(wa, wb) <= max_w and (best is None or abs(wa - wb) < best[0]):
                 best = (abs(wa - wb), a, b)

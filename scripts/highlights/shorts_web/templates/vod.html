@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ (view.full_title if view else title_no) }} · 쇼츠 스튜디오{% endblock %}
+{% block body %}
+<div class="crumbs"><a href="/">스트리머</a>{% if s %} › <a href="/s/{{ s.id }}">{{ s.name }}</a>{% endif %} › 다시보기</div>
+<div style="display:flex; gap:24px; align-items:center; flex-wrap:wrap">
+  {% if view and view.thumb %}<img src="{{ view.thumb }}" alt="" referrerpolicy="no-referrer" style="width:240px; border-radius:14px">{% endif %}
+  <div style="flex:1; min-width:280px">
+    <h1>{{ view.full_title if view else ('다시보기 ' ~ title_no) }}</h1>
+    <p class="sub">
+      {% if view %}{{ view.broad_start }} · {{ fmt(view.total_file_duration / 1000) }} · {% endif %}
+      <a href="https://vod.sooplive.co.kr/player/{{ title_no }}" target="_blank" rel="noopener">SOOP에서 보기 ↗</a>
+    </p>
+    {% if not analyzed %}
+    <p style="margin-top:16px"><button class="btn laugh" onclick="runPeaks({{ title_no }}, '{{ bj }}', this)">😂 하이라이트 찾기</button>
+      <span class="muted small">&nbsp;채팅 전체를 받아 분석해요 (몇 분 걸려요)</span></p>
+    {% endif %}
+  </div>
+</div>
+
+{% if jobs %}
+<h2>작업</h2>
+<div class="jobs">{% for j in jobs %}{% include "_job.html" %}{% endfor %}</div>
+{% endif %}
+
+{% if shorts %}
+<h2>이 방송으로 만든 쇼츠 <span class="count">{{ shorts|length }}</span></h2>
+<div class="grid shorts">
+  {% for v in shorts %}
+  <div class="card short">
+    <video src="/media/shorts/{{ v.file }}" preload="metadata" controls playsinline></video>
+    <div class="cap"><b>{{ v.title|replace('|', ' ') if v.title else ('이전 방식 쇼츠 · ' ~ v.range) }}</b>
+      <span>{% if v.draft %}<a href="/edit/{{ v.title_no }}/{{ v.draft }}">교정 화면</a> · {% endif %}<a href="/media/shorts/{{ v.file }}" download>내려받기</a></span></div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if analyzed %}
+<h2>하이라이트 후보 <span class="count">웃음 채팅이 평소보다 폭발한 순서</span></h2>
+{% if cands %}
+<div class="card">
+  {% for c in cands %}
+  <div class="cand">
+    <div class="rank">#{{ c.rank }}</div>
+    <div>
+      <div class="when">
+        {{ fmt(c.start) }} – {{ fmt(c.end) }}
+        {% if c.strong %}<span class="badge strong">★ 확실한 하이라이트</span>{% endif %}
+        {% if c.drafts|selectattr('video')|list %}<span class="badge accent">쇼츠 완성</span>
+        {% elif c.drafts %}<span class="badge ok">초안 있음</span>{% endif %}
+      </div>
+      <div class="meter">
+        {% set mx = [c.laugh, c.base, 1]|max %}
+        <div class="bar now"><span>이 장면</span><i style="width:{{ (c.laugh / mx * 100)|round }}%"></i><b style="color:var(--laugh)">{{ c.laugh }}</b></div>
+        <div class="bar"><span>평소</span><i style="width:{{ (c.base / mx * 100)|round }}%"></i>{{ c.base|round|int }}</div>
+      </div>
+      <div class="muted small" style="margin-bottom:8px">20초 동안 웃음 채팅 <b style="color:var(--text)">{{ c.laugh }}건</b> · 평소의 <b style="color:var(--laugh)">{{ c.ratio }}배</b>{% if c.funny_users %} · "웃기네"를 쓴 시청자 {{ c.funny_users }}명{% endif %}</div>
+      {% if c.funny_lines %}
+      <div class="chips">{% for l in c.funny_lines[:6] %}<span class="chip">{{ l }}</span>{% endfor %}</div>
+      {% endif %}
+    </div>
+    <div class="actions">
+      {% set d0 = c.drafts[0] if c.drafts else None %}
+      {% if d0 %}
+        <a class="btn primary" href="/edit/{{ title_no }}/{{ d0.name }}">{{ '결과 보기' if d0.video else '자막 교정하기' }} →</a>
+      {% else %}
+        <div class="range">
+          <input class="input" value="{{ c.start }}" id="s{{ c.rank }}" title="시작(초)"> ~
+          <input class="input" value="{{ c.end }}" id="e{{ c.rank }}" title="끝(초)"> 초
+        </div>
+        <button class="btn primary" onclick="runDraft({{ title_no }}, 's{{ c.rank }}', 'e{{ c.rank }}', this)">✂️ 초안 만들기</button>
+      {% endif %}
+      <a class="btn small" target="_blank" rel="noopener" href="https://vod.sooplive.co.kr/player/{{ title_no }}?change_second={{ c.start|int }}">SOOP에서 이 장면 ↗</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><div class="big">😐</div>웃음 채팅이 평소보다 크게 튄 구간을 찾지 못했어요.</div>
+{% endif %}
+{% endif %}
+
+{% if loose %}
+<h2>다른 초안 <span class="count">{{ loose|length }}</span></h2>
+<div class="jobs">
+  {% for d in loose %}
+  <div class="card job">
+    {% if d.video %}<span class="badge accent">쇼츠 완성</span>{% else %}<span class="badge ok">초안</span>{% endif %}
+    <div class="l"><b>{{ d.title or '(제목 없음)' }}</b><div class="muted small">{{ fmt(d.start or 0) }} – {{ fmt(d.end or 0) }} · 자막 {{ d.cues }}줄 · {{ d.name }}</div></div>
+    <a class="btn small primary" href="/edit/{{ title_no }}/{{ d.name }}">열기 →</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

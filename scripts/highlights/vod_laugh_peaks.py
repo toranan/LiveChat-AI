@@ -50,19 +50,20 @@ def load_vod_chat(view: dict, cache: Path) -> tuple[list, float]:
         dur = f["duration"] / 1000.0
         part_cache = cache / f"{f['file_info_key']}.json"
         if part_cache.exists():
-            part = json.loads(part_cache.read_text())
+            part = json.loads(part_cache.read_text(encoding="utf-8"))
         else:
             part = []
             for start in range(0, int(dur) + 300, 300):
                 try:
                     x = fetch(f"{f['chat']}&startTime={start}")
                 except urllib.error.HTTPError as exc:
-                    if exc.code == 404:
+                    # past the part's end the server answers 404, or (since Dec 2026) 500
+                    if exc.code == 404 or (exc.code >= 500 and start >= dur - 300):
                         break
                     raise
                 part += [(float(t), u, m) for m, u, t in CHAT_RE.findall(x)]
                 time.sleep(0.2)
-            part_cache.write_text(json.dumps(part, ensure_ascii=False))
+            part_cache.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
         msgs += [(offset + t, u, m) for t, u, m in part]
         offset += dur
     msgs.sort()
@@ -89,21 +90,14 @@ def candidates(title_no: int, title: str, msgs: list, total: float) -> list[dict
     return out
 
 
-def main(cache: Path, view_paths: list[Path]) -> None:
-    cache.mkdir(parents=True, exist_ok=True)
-    pool = []
-    for vp in view_paths:
-        view = json.loads(vp.read_text())["data"]
-        msgs, total = load_vod_chat(view, cache)
-        print(f"{view['title_no']}  chat={len(msgs):>6}  length={fmt(total)}  {view.get('full_title', '')[:40]}")
-        pool += candidates(view["title_no"], view.get("full_title", ""), msgs, total)
-
+def rank(pool: list[dict], top: int = 20) -> list[dict]:
+    """Pick the top non-overlapping candidates and mark STRONG ones (3+ users saying 웃기네/레전드)."""
     picked = []
     for c in sorted(pool, key=lambda c: c["score"], reverse=True):
         if any(p["title_no"] == c["title_no"] and abs(p["burst"] - c["burst"]) < 120 for p in picked):
             continue
         picked.append(c)
-        if len(picked) == 20:
+        if len(picked) == top:
             break
 
     for c in picked:
@@ -116,18 +110,36 @@ def main(cache: Path, view_paths: list[Path]) -> None:
         c["strong"] = c["funny_users"] >= STRONG_FUNNY_USERS
 
     picked.sort(key=lambda c: (c["strong"], c["score"]), reverse=True)
+    for c in picked:
+        c["start"], c["end"] = max(0, c["burst"] - LEAD_SEC), c["burst"] + TAIL_SEC
+    return picked
+
+
+def main(cache: Path, view_paths: list[Path]) -> None:
+    cache.mkdir(parents=True, exist_ok=True)
+    pool = []
+    for vp in view_paths:
+        view = json.loads(vp.read_text(encoding="utf-8"))["data"]
+        msgs, total = load_vod_chat(view, cache)
+        print(f"{view['title_no']}  chat={len(msgs):>6}  length={fmt(total)}  {view.get('full_title', '')[:40]}")
+        pool += candidates(view["title_no"], view.get("full_title", ""), msgs, total)
+
+    report(rank(pool))
+
+
+def report(picked: list[dict]) -> None:
     print(f"\nTop laughter moments of the day: STRONG = ㅋㅋ flood + {STRONG_FUNNY_USERS}+ users saying 웃기네")
-    for rank, c in enumerate(picked, 1):
-        s, e = max(0, c["burst"] - LEAD_SEC), c["burst"] + TAIL_SEC
+    for n, c in enumerate(picked, 1):
+        s, e = c["start"], c["end"]
         window = [m.strip() for t, _, m in c["msgs"] if c["burst"] <= t < c["burst"] + 20]
         context = [m for m in window if not is_laugh(m)]
         top = Counter(window).most_common(3)
         tag = "STRONG" if c["strong"] else "weak  "
-        print(f"\n#{rank} {tag} [{c['title_no']}] {fmt(s)} ~ {fmt(e)}   laugh {c['laugh']}/{c['all']} in 20s (usual ~{c['base']:.0f})   users: 웃기네={c['funny_n']} 레전드={c['legend_n']} total={c['funny_users']}")
+        print(f"\n#{n} {tag} [{c['title_no']}] {fmt(s)} ~ {fmt(e)}   laugh {c['laugh']}/{c['all']} in 20s (usual ~{c['base']:.0f})   users: 웃기네={c['funny_n']} 레전드={c['legend_n']} total={c['funny_users']}")
         if c["funny_lines"]:
             print("   funny lines:", " / ".join(x[:25] for x in c["funny_lines"][:6]))
         print(f"   link: https://vod.sooplive.co.kr/player/{c['title_no']}?change_second={int(s)}")
-        print("   most repeated:", " | ".join(f"{m[:20]}×{n}" for m, n in top))
+        print("   most repeated:", " | ".join(f"{m[:20]}×{k}" for m, k in top))
         print("   context:", " / ".join(x[:30] for x in context[:8]))
 
 

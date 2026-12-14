@@ -22,3 +22,16 @@ authoritative project policy.
   already-confirmed policy without asking again.
 - Back up the SQLite database before material bulk-label changes, preserve
   existing unrelated labels, and verify changed counts afterward.
+
+## Per-streamer chat moderation
+
+The automatic chat-management system runs separately for each streamer, and
+separately from the LCK chat filter above.
+
+- Each streamer has one policy file: `reports/channel_policies/<SOOP id>.md`
+  (for example `phonics1.md` for 김민교). Read `reports/channel_policies/README.md`
+  and that streamer's file in full before labeling or evaluating that channel's chat.
+- Do not apply the LCK policy to a streamer's channel or the channel policy to
+  LCK chat, and do not mix their labels or training data.
+- Confirmed channel boundaries go into that streamer's file, with the same
+  target / reason / example / counterexample format.

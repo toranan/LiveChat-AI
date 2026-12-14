@@ -5,6 +5,8 @@
 # python
 .venv/
 .venv-whisperx/
+.venv-qwen/
+.venv-cohere/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -35,3 +37,6 @@ browser_extension/**/node_modules/
 browser_extension/**/dist/
 browser_extension/**/release/
 browser_extension/**/public/model/
+
+# live chat / sanction collection (per streamer)
+data/live/

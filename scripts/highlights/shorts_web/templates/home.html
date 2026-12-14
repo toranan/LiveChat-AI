@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}오늘의 하이라이트 · 빵터짐{% endblock %}
+{% block body %}
+{% include "_picker.html" %}
+{% if top %}
+<section class="today-head">
+  <div>
+    <div class="eyebrow">{{ top.label }}</div>
+    <h1>{{ top.rel }}의 하이라이트</h1>
+    <p class="sub">시청자 채팅이 크게 웃은 장면을 쇼츠로 만들었어요</p>
+  </div>
+</section>
+
+<div class="cats" id="cats">
+  <button class="cat on" data-who="" data-name="전체">전체 <span class="n">{{ total }}</span></button>
+  {% for c in chips %}
+  <button class="cat{{ ' zero' if not c.count }}" data-who="{{ c.id }}" data-name="{{ c.name }}">
+    <img src="{{ c.profile }}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">{{ c.name }}
+    {% if c.count %}<span class="n">{{ c.count }}</span>{% endif %}
+  </button>
+  {% endfor %}
+</div>
+<div class="cat-head" id="catHead" hidden><span id="catTitle"></span><a class="btn small" id="catPast" href="#">스트리머 페이지 →</a></div>
+
+<div id="hlWrap">
+  <section class="day-sec">
+    <div class="grid shorts-v">{% for x in top.shorts %}{% set show_who = True %}{% include "_short.html" %}{% endfor %}</div>
+  </section>
+  {% for d in past %}
+  <section class="day-sec">
+    <h2>{{ d.rel }} <span class="count">{{ d.label }}</span></h2>
+    <div class="grid shorts-v">{% for x in d.shorts %}{% set show_who = True %}{% include "_short.html" %}{% endfor %}</div>
+  </section>
+  {% endfor %}
+</div>
+<div class="empty" id="catEmpty" hidden><div class="big">🎬</div><span id="catEmptyText"></span></div>
+{% else %}
+<section class="hero-home">
+  <h1>아직 공개한 쇼츠가 없어요</h1>
+  <p>시청자 채팅이 크게 웃은 장면을 골라 쇼츠로 만들고 있어요.</p>
+</section>
+{% endif %}
+
+{% if studio %}
+<h2>스트리머 추가 (관리)</h2>
+<form method="post" action="/streamers" style="display:flex; gap:10px; max-width:460px">
+  <input class="input" name="id" placeholder="SOOP 아이디 (예: phonics1)" required pattern="[a-z0-9_]{2,30}">
+  <button class="btn primary">추가</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block script %}{% if top %}<script>initCats({{ sel|tojson }});</script>{% endif %}{% endblock %}

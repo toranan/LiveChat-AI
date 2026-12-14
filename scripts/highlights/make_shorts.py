@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36")
 REF = "https://vod.sooplive.co.kr/"
-FONT = "/Users/anseung-won/AIStreamerShort/Pretendard-Black.otf"
+FONT = str(Path(__file__).resolve().parents[2] / "Pretendard-Black.otf")
 W, H = 1080, 1920
 VIDEO_H = 608                      # 1080 wide 16:9
 VIDEO_Y = (H - VIDEO_H) // 2       # 656
